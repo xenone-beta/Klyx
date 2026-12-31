@@ -2,8 +2,8 @@
 <style>*{box-sizing:border-box}body{margin:0;color:#172944;font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}header{padding:17px 5%;color:white;background:#13233e;display:flex;align-items:center;gap:14px}strong{font-size:20px}header b{display:grid;place-items:center;background:#3564cd;width:36px;height:40px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-size:23px}header span{margin-left:auto}main{max-width:1170px;margin:3em auto;padding:0 4%;display:grid;grid-template-columns:220px minmax(0,1fr);gap:5%}nav{align-self:start;position:sticky;top:2em;font-size:14px}nav a{display:block;padding:7px 0}a{color:#2855ac;text-decoration:none}a:hover{text-decoration:underline}h1,h2{line-height:1.25;letter-spacing:-.03em}h1{font-size:clamp(32px,5vw,54px);margin:0}h2{margin-top:2em;border-top:1px solid #d8dfeb;padding-top:1em}pre{background:#14243b;color:#e5f0fc;padding:20px;border-radius:9px;overflow:auto;font:14px/1.6 Consolas,monospace}table{border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid #dde4ed;vertical-align:top}th,#out{background:#eff4fc}input{width:100%;accent-color:#2956ba;margin:20px 0}#out{padding:16px;font:16px/1.8 monospace}@media(max-width:840px){main{display:block;margin:1em auto}nav{position:static;margin-bottom:25px}nav a{display:inline-block;margin-right:15px}td{padding:6px}}</style>
 <header><b>K</b><strong>Klyx</strong><span>Руководство · 1.4.0</span></header><main><nav><a href="#playground">Playground</a><a href="#windows">Windows</a><a href="#linux-и-исходники">Linux и исходники</a><a href="#контрольные-приложения">Контрольные приложения</a><a href="#возможности-140">Возможности 1.4.0</a><a href="#сборка-отладка-и-пакеты">Сборка, отладка и пакеты</a><a href="#качество-и-ограничения">Качество и ограничения</a><a href="#demo">Пример WebAssembly</a></nav><article><h1 id="klyx-140--foundation">Klyx 1.4.0 · Foundation</h1>
 <p><a href="README.en.md">English</a> · <a
-href="docs/index.html">Документация и Playground</a> · <a
-href="Samples">Примеры</a> · <a href="LICENSE">MIT</a></p>
+href="https://xenone-beta.github.io/Klyx/">Документация и Playground</a>
+· <a href="Samples">Примеры</a> · <a href="LICENSE">MIT</a></p>
 <p>Klyx — язык программирования для утилит и приложений. Исходные файлы
 имеют расширение .kx. Компилятор создаёт машинный код для Windows и
 Linux x64. Использовать готовые сборки можно без Python, GCC и
@@ -184,8 +184,11 @@ klyx restore --offline</code></pre>
 прошли 18 наборов тестов, включая ASan и UBSan для среды выполнения.
 LeakSanitizer не смог работать в тестовом окружении. GTK-редактор
 проверен отдельно под Xorg. Для Telegram использовался локальный
-имитатор. PE-файлы Windows проверены статически. Проверяйте результат
-задания Windows в GitHub Actions перед распространением.</p>
+имитатор. В <a
+href="https://github.com/xenone-beta/Klyx/actions/runs/52988464569">GitHub
+Actions</a> на Windows прошли doctor и пять примеров на пересобранном
+компиляторе. Установщик и графический интерфейс Windows пока не
+тестировались.</p>
 <p>Версия предназначена для тестирования на собственных проектах. Не
 запускайте недоверенные программы. Сборщик управляет памятью значений с
 лимитом 128 МиБ на контекст. Полной гарантии безопасности памяти нет.

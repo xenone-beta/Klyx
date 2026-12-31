@@ -1,6 +1,8 @@
 # Klyx 1.4.0 · Foundation
 
-[English](README.en.md) · [Документация и Playground](docs/index.html) · [Примеры](Samples) · [MIT](LICENSE)
+[Windows x64](https://github.com/xenone-beta/Klyx/raw/refs/heads/main/dist/1.4.0/Klyx-1.4.0-Windows-x64.zip) · [Linux x64](https://github.com/xenone-beta/Klyx/raw/refs/heads/main/dist/1.4.0/Klyx-1.4.0-Linux-x64.tar.gz) · [SHA-256](dist/1.4.0/SHA256SUMS)
+
+[English](README.en.md) · [Документация и Playground](https://xenone-beta.github.io/Klyx/) · [Примеры](Samples) · [MIT](LICENSE)
 
 Klyx — язык программирования для утилит и приложений. Исходные файлы имеют расширение .kx. Компилятор создаёт машинный код для Windows и Linux x64. Использовать готовые сборки можно без Python, GCC и Node.js.
 
@@ -100,7 +102,7 @@ klyx restore --offline
 
 ## Качество и ограничения
 
-В Source выполните ASAN_OPTIONS=detect_leaks=0 bash tests/release.sh с установленными Python 3, Node.js и инструментами сборки. На Linux x64 прошли 18 наборов тестов, включая ASan и UBSan для среды выполнения. LeakSanitizer не смог работать в тестовом окружении. GTK-редактор проверен отдельно под Xorg. Для Telegram использовался локальный имитатор. PE-файлы Windows проверены статически. Проверяйте результат задания Windows в GitHub Actions перед распространением.
+В Source выполните ASAN_OPTIONS=detect_leaks=0 bash tests/release.sh с установленными Python 3, Node.js и инструментами сборки. На Linux x64 прошли 18 наборов тестов, включая ASan и UBSan для среды выполнения. LeakSanitizer не смог работать в тестовом окружении. GTK-редактор проверен отдельно под Xorg. Для Telegram использовался локальный имитатор. В [GitHub Actions](https://github.com/xenone-beta/Klyx/actions/runs/52988464569) на Windows прошли doctor и пять примеров на пересобранном компиляторе. Установщик и графический интерфейс Windows пока не тестировались.
 
 Версия предназначена для тестирования на собственных проектах. Не запускайте недоверенные программы. Сборщик управляет памятью значений с лимитом 128 МиБ на контекст. Полной гарантии безопасности памяти нет. Типизация частичная. Фронтенд KXC написан на Klyx, генератор x64, VM и runtime используют C. Профили VM и Native пока не взаимозаменяемы. Поддержка ARM64 ограничена объектными файлами и библиотеками. macOS и мобильных дистрибутивов пока нет.
 

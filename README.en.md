@@ -1,5 +1,7 @@
 # Klyx 1.4.0 · Foundation
 
+[Downloads](dist/1.4.0) · [Playground](https://xenone-beta.github.io/Klyx/)
+
 Klyx is an experimental language for desktop utilities and local services. The KXC frontend is written in Klyx. The VM, native backend and runtime use C. Prebuilt x64 distributions compile .kx files without an external C compiler. Released under MIT.
 
 ## Build on Linux x64
