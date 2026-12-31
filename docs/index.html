@@ -1,0 +1,260 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Klyx 1.4.0 · Руководство</title>
+<style>*{box-sizing:border-box}body{margin:0;color:#172944;font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}header{padding:17px 5%;color:white;background:#13233e;display:flex;align-items:center;gap:14px}strong{font-size:20px}header b{display:grid;place-items:center;background:#3564cd;width:36px;height:40px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-size:23px}header span{margin-left:auto}main{max-width:1170px;margin:3em auto;padding:0 4%;display:grid;grid-template-columns:220px minmax(0,1fr);gap:5%}nav{align-self:start;position:sticky;top:2em;font-size:14px}nav a{display:block;padding:7px 0}a{color:#2855ac;text-decoration:none}a:hover{text-decoration:underline}h1,h2{line-height:1.25;letter-spacing:-.03em}h1{font-size:clamp(32px,5vw,54px);margin:0}h2{margin-top:2em;border-top:1px solid #d8dfeb;padding-top:1em}pre{background:#14243b;color:#e5f0fc;padding:20px;border-radius:9px;overflow:auto;font:14px/1.6 Consolas,monospace}table{border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid #dde4ed;vertical-align:top}th,#out{background:#eff4fc}input{width:100%;accent-color:#2956ba;margin:20px 0}#out{padding:16px;font:16px/1.8 monospace}@media(max-width:840px){main{display:block;margin:1em auto}nav{position:static;margin-bottom:25px}nav a{display:inline-block;margin-right:15px}td{padding:6px}}</style>
+<header><b>K</b><strong>Klyx</strong><span>Руководство · 1.4.0</span></header><main><nav><a href="#playground">Playground</a><a href="#windows">Windows</a><a href="#linux-и-исходники">Linux и исходники</a><a href="#контрольные-приложения">Контрольные приложения</a><a href="#возможности-140">Возможности 1.4.0</a><a href="#сборка-отладка-и-пакеты">Сборка, отладка и пакеты</a><a href="#качество-и-ограничения">Качество и ограничения</a><a href="#demo">Пример WebAssembly</a></nav><article><h1 id="klyx-140--foundation">Klyx 1.4.0 · Foundation</h1>
+<p><a href="README.en.md">English</a> · <a
+href="docs/index.html">Документация и Playground</a> · <a
+href="Samples">Примеры</a> · <a href="LICENSE">MIT</a></p>
+<p>Klyx — язык программирования для утилит и приложений. Исходные файлы
+имеют расширение .kx. Компилятор создаёт машинный код для Windows и
+Linux x64. Использовать готовые сборки можно без Python, GCC и
+Node.js.</p>
+<pre class="kx"><code>let numbers = [1, 2, 3, 4, 5]
+let result = numbers.filter(x =&gt; x &gt; 2).map(x =&gt; x * 2)
+print(json(result))</code></pre>
+<p>Ожидаемый результат — [6,8,10]. Для примеров 1.4.0 используйте
+нативный профиль. Синтаксис и библиотеки двух профилей пока
+различаются.</p>
+<h2 id="windows">Windows</h2>
+<p>В архиве для Windows запустите Try-Klyx.cmd для проверки без
+установки. Setup.exe устанавливает компилятор, Studio, справку и файл
+расширения в %LOCALAPPDATA%\Programs\Klyx140, обновляет PATH и
+регистрирует расширения для текущего пользователя. Setup.cmd
+устанавливает только компилятор с регистрацией и значком. После
+установки перезапустите PowerShell. Файлы без цифровой подписи. Удалить
+регистрацию можно командой klyx uninstall.</p>
+<p>Из распакованной папки выполните</p>
+<pre class="powershell"><code>.\klyx.exe doctor
+.\klyx.exe run --native Samples\features140.kx
+.\klyx.exe new Demo --native
+cd Demo
+..\klyx.exe check --strict
+..\klyx.exe test
+..\klyx.exe build --release
+.\build\Demo.exe</code></pre>
+<p>Чтобы избежать конфликтов со старыми установками, проверьте
+Get-Command klyx -All и klyx --version. В VS Code откройте Extensions →
+Install from VSIX и выберите Klyx-1.4.0.vsix. В Studio нажмите F8 для
+запуска или F7 для сборки. Подсветка и фоновая проверка используют
+прежний синтаксический анализатор VM, поэтому проверяйте новый синтаксис
+через check --native.</p>
+<h2 id="linux-и-исходники">Linux и исходники</h2>
+<p>В готовом архиве Linux используйте ./klyx. Нужны glibc, libcurl.so.4,
+libsqlite3.so.0, для графики GTK 3 и для WebSocket libcrypto.so.3. Для
+сборки из репозитория на Linux x64 нужны GCC, GNU Make, binutils и
+SQLite. В репозитории хранятся исходники, загрузочный образ KXC и
+шаблоны приложений.</p>
+<pre class="sh"><code>cd Source
+make
+./out/klyx doctor
+./out/klyx run --native ../Samples/features140.kx
+./out/klyx build --release --native ../Samples/chat140.kx -o out/chat
+./out/chat</code></pre>
+<p>Для повторной сборки KXC выполните make bootstrap с Node.js. При
+изменении runtime сначала выполните make templates. Команда make win
+создаёт Windows CLI, затем bash Studio/build.sh собирает Studio. Для
+этих целей требуются LLVM 17, binutils с поддержкой i386pep и заголовки
+libcurl. Версия LLVM задаётся переменной LLVM_VERSION. Для сборки VSIX и
+Setup.exe скопируйте out/klyx.exe и KlyxStudio.exe в корень проекта и
+выполните node tools/package.js из Source с установленными Pandoc, zip и
+unzip.</p>
+<h2 id="контрольные-приложения">Контрольные приложения</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Программа в Samples</th>
+<th>Как работает</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>chat140.kx</td>
+<td>Запустите и откройте <a
+href="http://127.0.0.1:8790">http://127.0.0.1:8790</a> в двух вкладках.
+Отправка через WebSocket, обновление истории через GET, последние 50
+сообщений из KlyxChat.sqlite. Ctrl+C останавливает сервер</td>
+</tr>
+<tr class="even">
+<td>editor140.kx</td>
+<td>Многострочный редактор Klyx-Document.txt в текущей папке. При
+сохранении заменяет резервную копию .bak. Предел 30 000 байт UTF-8</td>
+</tr>
+<tr class="odd">
+<td>monitor140.kx</td>
+<td>Измеряет загрузку CPU за полсекунды и выводит использование RAM. GPU
+пока не поддерживается</td>
+</tr>
+<tr class="even">
+<td>bot140.kx</td>
+<td>Пример Telegram-бота с SQLite. Задайте KLYX_BOT_TOKEN в окружении
+процесса. Получает сообщения через getUpdates, отвечает в чат и
+сохраняет номера обновлений в KlyxBot.sqlite. Используйте тестового бота
+без webhook. Не сохраняйте токен в исходниках</td>
+</tr>
+<tr class="odd">
+<td>contracts140.kx</td>
+<td>Наследование, интерфейсы и передача ошибок</td>
+</tr>
+<tr class="even">
+<td>syntax140.kx</td>
+<td>Именованные аргументы, параметры по умолчанию, defer и
+распаковка</td>
+</tr>
+<tr class="odd">
+<td>features140.kx</td>
+<td>Фильтрация, необязательные поля, 200 таймеров, передача словаря и
+параметризованный SQL</td>
+</tr>
+</tbody>
+</table>
+<p>Готовые программы находятся в build соответствующего архива. Если
+меняете исходник чата, держите chat140.html рядом с chat140.kx. Функция
+asset встраивает HTML при компиляции.</p>
+<h2 id="возможности-140">Возможности 1.4.0</h2>
+<ul>
+<li>KXC поддерживает extends для одного ранее объявленного обычного
+класса и implements для ранее объявленных интерфейсов. Проверяются имена
+и число аргументов методов. Приватность и полная проверка типов
+интерфейсов пока отсутствуют.</li>
+<li>В выражении let x = operation()?; ожидается объект с полями ok и
+value. При ложном ok функция немедленно возвращает исходный объект.
+Точка с запятой обязательна. Пример Ok и Err приведён в contracts140.kx.
+Встроенных алгебраических типов Result и Option пока нет.</li>
+<li>Оператор ?. читает поле с возможным null, а ?? вычисляет запасной
+вариант только для null. Поддерживаются именованные аргументы и значения
+по умолчанию для простых литералов. Аргументы нативного вызова
+вычисляются в порядке параметров.</li>
+<li>Списки поддерживают map, filter, any и all с одноаргументной
+функцией без захвата внешних переменных. sorted и reversed возвращают
+копии. Распаковка let (x,y) требует двух элементов.</li>
+<li>defer выполняет блоки в обратном порядке при нормальном выходе,
+return, break и continue. Вложенные defer, переходы из блока очистки и
+выполнение очистки при аварийной остановке не поддерживаются.</li>
+<li>Проверяемая арифметика доступна явно через checkedAdd, checkedSub и
+checkedMul. В библиотеке также есть abs, sin, cos, pow, floor, min, max,
+clamp, startsWith, endsWith, urlEncode, environment, clockMs и
+unixTime.</li>
+<li>sql(path, statement, params) принимает одну инструкцию и список
+параметров. Возвращает список записей. Каждый вызов создаёт отдельное
+подключение. BLOB не поддерживается. В Windows используется системная
+winsqlite3.dll.</li>
+<li>delay создаёт таймер без отдельного потока. В контексте доступны до
+512 задач, из них до 32 потоков. await может блокировать текущий поток.
+spawn передаёт копии значений, списков и словарей без циклов до 8 МиБ и
+глубины 24. Вложенный запуск рабочих потоков ограничен.</li>
+<li>serveWeb(port, handler, count) запускает последовательный сервер на
+127.0.0.1. Обработчик получает path, method и body. Поддержаны GET, POST
+и один текстовый обмен WebSocket за соединение, до 8192 байт входящих
+данных. POST и WS требуют Origin текущего сервера. Только для локальных
+проектов. Нет аутентификации и TLS на сервере.</li>
+</ul>
+<h2 id="сборка-отладка-и-пакеты">Сборка, отладка и пакеты</h2>
+<pre class="sh"><code>klyx check --native Samples/strict130.kx --strict
+klyx debug --native Samples/syntax140.kx --break 7
+klyx profile --native Samples/monitor140.kx
+klyx build --native --release Samples/monitor140.kx --target windows-x64 -o Monitor.exe
+klyx bench</code></pre>
+<p>В отладчике Enter делает шаг, n переходит к следующей строке текущего
+уровня, o выходит из функции, c продолжает выполнение, bt показывает
+стек, locals выводит переменные, p name запрашивает значение и q
+завершает процесс. Используется инструментированная сборка главного
+потока. Профиль считает посещения строк до 16383, номера совпадающих
+строк разных модулей объединяются.</p>
+<p>--release и --fast пропускают недостижимые функции. --size
+дополнительно отключает специализацию целочисленных функций. --debug
+отключает обе оптимизации. Одинаковый готовый файл повторно не
+записывается. Лимит на машинный код и встроенные литералы вырос с 64 до
+256 КиБ, до 256 локальных переменных, 32 аргументов и 96 уровней
+вызовов. Часть ограничений выявляется только в check --native.</p>
+<p>В папке проекта выполните следующие команды. При работе офлайн
+заранее укажите в переменной KLYX_MIRROR полный путь к папке
+Registry.</p>
+<pre class="sh"><code>klyx search units
+klyx fetch units@1.0.0
+klyx vendor
+klyx audit
+klyx restore --offline</code></pre>
+<p>Команда audit сравнивает байты с доступной копией в локальном реестре
+или vendor. Уязвимости пакетов она не ищет. Доступны три заранее
+известных пакета каталога. Команда publish name.kxl 1.0.0 публикует
+библиотеку локально. Обёртка kpm входит в архив. Публичный приём
+сторонних библиотек пока закрыт.</p>
+<h2 id="качество-и-ограничения">Качество и ограничения</h2>
+<p>В Source выполните ASAN_OPTIONS=detect_leaks=0 bash tests/release.sh
+с установленными Python 3, Node.js и инструментами сборки. На Linux x64
+прошли 18 наборов тестов, включая ASan и UBSan для среды выполнения.
+LeakSanitizer не смог работать в тестовом окружении. GTK-редактор
+проверен отдельно под Xorg. Для Telegram использовался локальный
+имитатор. PE-файлы Windows проверены статически. Проверяйте результат
+задания Windows в GitHub Actions перед распространением.</p>
+<p>Версия предназначена для тестирования на собственных проектах. Не
+запускайте недоверенные программы. Сборщик управляет памятью значений с
+лимитом 128 МиБ на контекст. Полной гарантии безопасности памяти нет.
+Типизация частичная. Фронтенд KXC написан на Klyx, генератор x64, VM и
+runtime используют C. Профили VM и Native пока не взаимозаменяемы.
+Поддержка ARM64 ограничена объектными файлами и библиотеками. macOS и
+мобильных дистрибутивов пока нет.</p>
+<p>Сообщая об ошибке, приложите версию, ОС, команду и минимальный пример
+без токенов и личных данных. Изменения поведения фиксируются в
+документации и тестах. До стабилизации возможны несовместимые
+изменения.</p>
+<section id="playground">
+<h2>Playground · Klyx → WebAssembly</h2>
+<p>Измените выражение и нажмите «Выполнить». В браузере доступна одна функция от x с целыми числами, скобками, операциями +, −, *, / и %. Компиляция и запуск проходят локально.</p>
+<style>#playground textarea{box-sizing:border-box;width:100%;padding:20px;color:#f0f5ff;border:0;background:#14243b;border-radius:9px;font:16px/1.6 monospace}#playground form{display:flex;align-items:center;gap:14px;flex-wrap:wrap}#playground input{width:120px;padding:9px 12px;border:1px solid #cdd5e4;border-radius:6px}#playground button{padding:11px 18px;background:#244eb2;color:white;border:0;border-radius:6px;font-weight:600;cursor:pointer}#playground output{display:block;background:#eef3fc;color:#19335e;padding:18px;border-radius:8px}</style>
+<textarea aria-label="Код функции" id="kxcode" maxlength="512" rows="3" spellcheck="false">fn compute(x) => (x * x + 5) % 97</textarea>
+<form id="run140"><label for="kxarg">x = </label><input id="kxarg" value="7" maxlength="20"><button>Выполнить</button></form>
+<output id="answer140" aria-live="polite"></output>
+<script>
+function compile140(source) {
+ if(source.length>512)throw Error('Слишком длинный пример')
+ const t=source.match(/[a-zA-Z_]+|\d+|=>|\S/g)||[]
+ let pos=0
+ const need=v=>{if(t[pos++]!==v)throw Error('Ожидается '+v)}
+ for(const k of ['fn','compute','(','x',')','=>'])need(k)
+ function leb(n,signed=false){let out=[];do{let b=Number(n&127n);n>>=7n
+ let last=signed?(n===0n&&!(b&64)||n===-1n&&(b&64)):n===0n
+ out.push(last?b:b|128);if(last)return out}while(true)}
+ const code=[],op={'+':124,'-':125,'*':126,'/':127,'%':129}
+ function expr(level=1,depth=0){
+  if(depth>40)throw Error('Слишком много вложенных операций')
+  let v=t[pos++]
+  if(v==='('){expr(1,depth+1);need(')')}
+  else if(v==='x')code.push(32,0)
+  else if(v==='-'){code.push(66,0);expr(3,depth+1);code.push(125)}
+  else if(/^\d+$/.test(v)&&BigInt(v)<2n**63n)code.push(66,...leb(BigInt(v),true))
+  else throw Error('Ожидается x, число или скобка')
+  while(Object.hasOwn(op,t[pos])){
+   let z=t[pos],p=z==='+'||z==='-'?1:2;if(p<level)break
+   pos++;expr(p+1,depth+1);code.push(op[z])
+  }
+ }
+ expr();if(pos!==t.length)throw Error('Лишний символ '+t[pos])
+ const bytes=b=>[...leb(BigInt(b.length)),...b]
+ const module=new Uint8Array([0,97,115,109,1,0,0,0,1,6,1,96,1,126,1,126,3,2,1,0,7,5,1,1,102,0,0,10,...bytes([1,...bytes([0,...code,11])])])
+ return new WebAssembly.Instance(new WebAssembly.Module(module)).exports.f
+}
+function evaluate140(){
+ const out=document.getElementById('answer140')
+ try{const fn=compile140(document.getElementById('kxcode').value),x=BigInt(document.getElementById('kxarg').value)
+ if(BigInt.asIntN(64,x)!==x)throw Error('Нужно целое число i64')
+ out.textContent='compute('+x+') = '+fn(x)}catch(e){out.textContent=e.message}
+}
+document.getElementById('run140').onsubmit=e=>{e.preventDefault();evaluate140()}
+evaluate140()
+</script></section>
+<section><h2 id="demo">Пример WebAssembly</h2>
+<p>Двигайте ползунок, чтобы вызвать две функции из скомпилированного примера tests/wasm.kx. Код работает локально. Для изменения программы используйте компилятор из архива.</p>
+<pre>fn square(n) => n*n
+fn distance2(x,y) => square(x)+square(y)
+fn abs(x) => x&lt;0 ? -x : x
+fn offset(x){ return x+1920 }
+fn factorial(x) => x&lt;2 ? 1 : x*factorial(x-1)
+</pre>
+<label for="n">Аргумент <b id="val">7</b></label><input id="n" type="range" min="0" max="20" value="7">
+<div id="out" aria-live="polite">Для запуска нужен браузер с WebAssembly и JavaScript.</div>
+<script>
+const el=id=>document.getElementById(id);
+const w=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABGwVgAX4BfmACfn4BfmABfgF+YAF+AX5gAX4BfgMGBQABAgMEBzEFBnNxdWFyZQAACWRpc3RhbmNlMgABA2FicwACBm9mZnNldAADCWZhY3RvcmlhbAAECk0FBwAgACAAfgsLACAAEAAgARAAfAsUACAAQgBTrVAEfiAABUIAIAB9CwsIACAAQoAPfAsZACAAQgJTrVAEfiAAIABCAX0QBH4FQgELCw=='),c=>c.charCodeAt(0)))).exports;
+function update(){let x=BigInt(el('n').value);el('val').textContent=x;el('out').textContent='square('+x+') = '+w.square(x)+'    •    factorial('+x+') = '+w.factorial(x)}
+el('n').oninput=update;update()
+</script></section></article></main></html>
