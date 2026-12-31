@@ -1,0 +1,11 @@
+@native
+fn score(a,b,c,d) => a*b-(c+d)*d+12
+@native
+fn dist(x,y) => (x*x+y*y)/2.0
+@native
+fn safe(x) => 1.0/x
+assert(score(2,3,4,5)==-27)
+assert(score(2.0,3.0,4.0,5.0)==-27.0)
+assert(dist(3.0,4.0)==12.5)
+assert((safe(0.0) or -1)==-1)
+print(game.nativeCalls())

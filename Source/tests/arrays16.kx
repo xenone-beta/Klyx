@@ -1,0 +1,6 @@
+fn main()->int {
+ let values=[7,11,13]
+ var total=0
+ for i in 0..len(values) {total+=getOr(values,i,0)}
+ return true ? total+getOr(values,-1,2)+getOr(values,9223372036854775807,3)+values[0] : 0
+}

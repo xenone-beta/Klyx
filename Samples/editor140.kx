@@ -1,0 +1,10 @@
+let path="Klyx-Document.txt"
+let original=exists(path) ? read(path) : ""
+let text=editText("Klyx Write",original)
+if text!=null && text!=original {
+    if exists(path) && !writeText(path+".bak",original) {
+        alert("Klyx Write","Не удалось записать резервную копию. Изменения не сохранены.")
+    } else if !writeText(path,text) {
+        alert("Klyx Write","Не удалось сохранить документ.")
+    }
+}

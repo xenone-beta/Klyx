@@ -1,0 +1,10 @@
+/Source/out/
+/Source/build/
+/build/
+*.exe
+*.dll
+*.vsix
+*.sqlite*
+Klyx-Document.txt*
+.env
+*.jsonl

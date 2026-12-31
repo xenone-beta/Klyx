@@ -1,0 +1,9 @@
+let fileTask=readAsync("tests/types14.kx")
+let index=awaitAny([fileTask],3000)
+assert(index==0)
+let data=await fileTask
+assert(data==read("tests/types14.kx"))
+assert(await fileTask==data)
+let missing=readAsync("tests/absent-file-14.txt")
+assert((await missing or "error")=="error")
+print("IO OK")

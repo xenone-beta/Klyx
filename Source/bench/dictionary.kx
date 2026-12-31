@@ -1,0 +1,11 @@
+// 8,192 inserts and 98,304 successful reads. Same program for both runtimes.
+let store={}
+let names=[]
+for i in 0..8192 {names.add("player-"+str(i))}
+let started=millis()
+for i in 0..8192 {store[names[i]]=i}
+var total=0
+repeat 12 {for key in names {total+=store[key]}}
+let elapsed=millis()-started
+assert(total==402604032)
+print(elapsed)

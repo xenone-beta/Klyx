@@ -1,0 +1,25 @@
+fn squares(numbers) {
+    let result=[]
+    for x in numbers {result.add(x*x)}
+    return result
+}
+async fn delayed(ms) {
+    await delay(ms)
+    return "ready"
+}
+fn finished(t) {
+    print("event",await t)
+}
+let data=[2,3,5]
+let first=spawn(squares,data)
+data[0]=99
+let second=delayed(20)
+onComplete(second,finished)
+let items=await first
+print(join(items,","))
+assert(items[0]==4)
+let third=delay(120)
+assert(awaitAny([third],0)==-1)
+await third
+assert(ready(second))
+print("done")

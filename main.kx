@@ -1,0 +1,7 @@
+fn total(xs:[int])->int {
+    var value=0
+    for x in xs {value+=x}
+    return value
+}
+let values=[12,10,20]
+print("Klyx 1.4.0",total(values))

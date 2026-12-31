@@ -1,0 +1,3 @@
+let rows=[]
+for i in 0..10000 { rows.add(i%97) }
+print(rows.sum())

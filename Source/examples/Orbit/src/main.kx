@@ -1,0 +1,59 @@
+import std.game
+import std.graphics
+import std.input
+import std.math
+import "mesh.kxl"
+let app=Game("Orbit   /   Klyx 1.2.1",560,340,2)
+let model=parseOBJ(asset("../assets/ring.obj"))
+fn swatch(color){
+    let id=graphics.texture(64,64)
+    graphics.target(id)
+    graphics.clear(color)
+    graphics.rect(0,0,64,1,"#EFEDD9")
+    graphics.rect(0,0,1,64,"#EFEDD9")
+    graphics.target(0)
+    return id
+}
+let colors=[swatch("#C7CBFC"),swatch("#FF794A"),swatch("#666B97")]
+var angle=0.5
+var tilt=0.8
+var paused=false
+fn update(dt){
+    if input.pressed("space") {paused=!paused}
+    if !paused {angle+=dt*0.43}
+    angle+=dt*(int(input.down("right"))-int(input.down("left")))*2
+    tilt+=dt*(int(input.down("up"))-int(input.down("down")))
+}
+fn draw(){
+    graphics.clear("#171A24")
+    graphics.camera(0,0,0,0,470,160)
+    let points=[]
+    let ca=math.cos(angle)
+    let sa=math.sin(angle)
+    let ct=math.cos(tilt)
+    let st=math.sin(tilt)
+    for v in model.vertices {
+        let x=v.x*ca-v.y*sa
+        let y=v.x*sa+v.y*ca
+        points.add(math.vec3(6+y*ct-v.z*st,-x,y*st+v.z*ct))
+    }
+    for i,face in model.faces {
+        let a=points[face[0]]
+        let b=points[face[1]]
+        let c=points[face[2]]
+        let ab=math.vec3(b.x-a.x,b.y-a.y,b.z-a.z)
+        let ac=math.vec3(c.x-a.x,c.y-a.y,c.z-a.z)
+        let n=math.normalize(math.cross(ab,ac))
+        let light=clamp(114+100*n.z+60*n.y-50*n.x,42,219)
+        let material=match (i/16)%8 {0=>1, 1=>2, _=>0}
+        graphics.tri3(colors[material],light,a.x,a.y,a.z,0,0,b.x,b.y,b.z,63,0,c.x,c.y,c.z,63,63)
+    }
+    graphics.text("ORBIT",16,16,"#FFFFFF",2)
+    graphics.text("KLYX 1.2.1",480,17,"#ADAFC4",1)
+    graphics.line(16,301,543,301,"#40404E")
+    graphics.text("ARROWS / ROTATE    SPACE / PAUSE",16,316,"#D4D1E0",1)
+    graphics.text(str(len(model.faces))+" TRIANGLES",466,316,"#FF9467",1)
+}
+app.onUpdate(update)
+app.onDraw(draw)
+app.run()

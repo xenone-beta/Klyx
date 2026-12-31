@@ -1,0 +1,6 @@
+let contact = form("Klyx · Контакт", {Name:"Xenone",City:"London",Project:"Klyx"}, "Сохранить")
+if len(contact) > 0 {
+    let message = contact.Name + " · " + contact.City + " · " + contact.Project
+    print(message)
+    alert("Klyx", message)
+}

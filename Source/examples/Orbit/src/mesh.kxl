@@ -1,0 +1,28 @@
+// Wavefront OBJ subset. Vertices, polygon faces, signed vertex indices.
+fn parseOBJ(source) {
+    let vertices=[]
+    let triangles=[]
+    for lineNo,row in lines(source) {
+        let parts=split(trim(replace(split(row,"#")[0],"\t"," "))," ").filter(s=>s!="")
+        if len(parts)==0 {continue}
+        if parts[0]=="v" {
+            assert(len(parts)>=4,"OBJ vertex "+str(lineNo+1))
+            vertices.add(math.vec3(float(parts[1]),float(parts[2]),float(parts[3])))
+        }
+        if parts[0]=="f" {
+            let polygon=[]
+            for i,item in parts {
+                if i==0 {continue}
+                let raw=int(split(item,"/")[0])
+                let index=raw<0?len(vertices)+raw:raw-1
+                assert(index>=0 && index<len(vertices),"OBJ index "+str(lineNo+1))
+                polygon.add(index)
+            }
+            assert(len(polygon)>=3,"OBJ face")
+            for i in 2..len(polygon) {
+                triangles.add([polygon[0],polygon[i-1],polygon[i]])
+            }
+        }
+    }
+    return {vertices:vertices,faces:triangles}
+}

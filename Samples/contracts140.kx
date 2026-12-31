@@ -1,0 +1,23 @@
+interface Animal {fn speak()}
+class Pet {
+    name:str
+    fn label()=> self.name
+}
+class Cat extends Pet implements Animal {
+    fn speak()=>self.label()+" says meow"
+}
+fn Ok(x)=>{ok:true,value:x}
+fn Err(reason)=>{ok:false,error:reason}
+fn divideSafe(a,b){
+    if b==0 {return Err("zero")}
+    return Ok(a/b)
+}
+fn calculate(n){
+    let value=divideSafe(42,n)?;
+    return Ok(value+1)
+}
+let cat=Cat("Milo")
+assert(cat.speak()=="Milo says meow")
+assert(calculate(2).value==22)
+assert(calculate(0).error=="zero")
+print(cat.speak(),calculate(2).value)

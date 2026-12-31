@@ -1,0 +1,7 @@
+[project]
+name = "Relay"
+version = "1.0.0"
+entry = "src/main.kx"
+[build]
+console = false
+optimization = "speed"

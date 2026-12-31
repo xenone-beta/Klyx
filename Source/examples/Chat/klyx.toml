@@ -1,0 +1,9 @@
+[project]
+name = "KlyxChat"
+version = "1.0.0"
+author = "Xenone"
+entry = "src/main.kx"
+
+[build]
+console = true
+optimization = "balanced"

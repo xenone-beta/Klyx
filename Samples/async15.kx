@@ -1,0 +1,9 @@
+fn work(n) => n*n
+let pending = spawn(work, 12)
+fn finished(task) {
+    assert(ready(task))
+    print(await task)
+}
+onComplete(pending,finished)
+onComplete(delay(20), fn(t){ print("done") })
+print("started")

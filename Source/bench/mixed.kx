@@ -1,0 +1,11 @@
+fn adjust(x, scale) {
+    let y=x*scale+7
+    if y%2==0 { return y/2 }
+    return y-3
+}
+var checksum=0
+for i in 0..500000 {
+    let price=adjust(i,3)
+    if price>300 { checksum+=price }
+}
+print(checksum)

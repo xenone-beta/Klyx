@@ -1,0 +1,28 @@
+let (width,height)=(1920,1080)
+assert(width==1920 && height==1080)
+n := 0
+for i in 10..0 step -2 { n+=i }
+assert(n==30)
+assert("admin" in ["guest","admin"])
+assert("hello" in "hello world")
+assert("version" in {version:1})
+assert((read("empty-no-file.tmp") or "{}")=="{}")
+var count=0
+@cache
+fn fib(k) {
+    count+=1
+    if k<2 { return k }
+    return fib(k-1)+fib(k-2)
+}
+assert(fib(42)==267914296)
+assert(count==43)
+@limit(2, 10s)
+fn ping(x) => x+1
+assert(ping(1)==2)
+assert(ping(2)==3)
+assert((ping(3) or 0)==0)
+assert(len(uuid())==36 && uuid()!=uuid())
+assert(time.epoch()>0)
+let task=daily("03:15",fn(){ print("tick") })
+assert(cancelJob(task))
+print("Klyx 3.1 OK")

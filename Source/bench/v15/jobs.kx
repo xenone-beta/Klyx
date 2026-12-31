@@ -1,0 +1,8 @@
+fn score(n) => n*n
+var value=0
+for i in 0..500 {
+    let task=spawn(score,i)
+    value+=await task
+}
+assert(value==41541750)
+print(value)

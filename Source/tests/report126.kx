@@ -1,0 +1,12 @@
+let scores = [65, 88, 42, 95, 76]
+let bonus = 5
+var passed = 0
+for i in 0..len(scores) {
+    scores[i] += bonus
+    let ok = scores[i] >= 70 && scores[i] <= 100
+    if ok { passed += 1 }
+    print("№" + str(i+1), scores[i], ok ? "зачёт" : "пересдача")
+}
+print("Зачёт: " + str(passed) + "/" + str(len(scores)))
+let allPassed = passed == len(scores)
+print("Все сдали:", allPassed)

@@ -1,0 +1,5 @@
+let items=[]
+for n in 0..100000 { items.add(n) }
+var total=0
+repeat 60 { for n in items { total+=n } }
+print(total)

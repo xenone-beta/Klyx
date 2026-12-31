@@ -1,0 +1,8 @@
+fn price() {
+    let base=20
+    var total=base+5
+    total*=2
+    total-=8
+    return total
+}
+print(price())

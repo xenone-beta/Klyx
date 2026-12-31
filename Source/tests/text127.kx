@@ -1,0 +1,14 @@
+let name = trim(input("Name: "))
+var message = "Hello, " + name
+message = replace(message,"Hello","Привет")
+message += "!"
+print(message)
+print(chars(message), len(message), substr(message,0,6))
+print(contains(message,name),find(message,name))
+print(upper("abc"),lower("DEF"),repeatText("я",3))
+var i = 0
+while i < 10000 {
+ message = "row " + str(i)
+ i += 1
+}
+print(message)

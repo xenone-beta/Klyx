@@ -1,0 +1,12 @@
+import std.graphics
+let app=Game("Formats",80,50)
+let sample=[["Ключ","Текст"],["A","с,запятой"],["B","\"нет\""],["C","1\n2"]]
+let rows=csvRead(csvWrite(sample))
+assert(json.stringify(rows)==json.stringify(sample))
+assert((csvRead("\"oops") or false)==false)
+graphics.clear("#145ED0")
+graphics.rect(5,6,20,20,"#FF1020")
+graphics.png("test.png")
+write("test.csv",csvWrite(sample))
+assert(zipStore("output.zip",{"image.png":"test.png","строки.csv":"test.csv"})==2)
+print("Formats OK")

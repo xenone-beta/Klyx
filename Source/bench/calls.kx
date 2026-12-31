@@ -1,0 +1,4 @@
+fn square(x) => x*x
+var total=0
+for i in 0..500000 { total+=square(i) }
+print(total)

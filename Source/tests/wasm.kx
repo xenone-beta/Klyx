@@ -1,0 +1,5 @@
+fn square(n) => n*n
+fn distance2(x,y) => square(x)+square(y)
+fn abs(x) => x<0 ? -x : x
+fn offset(x){ return x+1920 }
+fn factorial(x) => x<2 ? 1 : x*factorial(x-1)

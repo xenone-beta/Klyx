@@ -1,0 +1,9 @@
+let before=cpuTime()
+await delay(500)
+let after=cpuTime()
+let memory=ram()
+let total=after.total-before.total
+let cpu=100-(after.idle-before.idle)*100/max(total,1)
+let used=(memory.total-memory.available)/1048576
+let capacity=memory.total/1048576
+print("CPU {cpu}%   RAM {used} / {capacity} MiB")

@@ -1,0 +1,1 @@
+fn distanceSquared(x:int,y:int)->int { return x*x+y*y }

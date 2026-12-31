@@ -1,0 +1,7 @@
+let name = trim(prompt("Klyx", "Как тебя зовут?", "Xenone"))
+if chars(name) > 0 {
+    let greeting = "Привет, " + name + "!"
+    if confirm("Klyx", greeting + " Показать длину имени?") {
+        alert("Klyx", "Символов в имени: " + str(chars(name)))
+    }
+}

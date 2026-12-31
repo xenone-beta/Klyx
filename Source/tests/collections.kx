@@ -1,0 +1,53 @@
+var hits=0
+fn nextValue(x){hits+=1 return x}
+fn label(x) => match x {
+    1, 2, -3 => "number",
+    true => "bool",
+    null => "nil",
+    "телефон" => "mobile",
+    _ => match x { false => "no", _ => "unknown" },
+}
+assert(label(1)=="number")
+assert(label(-3)=="number")
+assert(label(2.0)=="number")
+assert(label(null)=="nil")
+assert(label(true)=="bool" && label(false)=="no")
+assert(label("телефон")=="mobile")
+assert(label({})=="unknown")
+assert(match nextValue(20) { 10 => 10/0, 20 => 12, _ => nextValue(90) }==12)
+assert(hits==1)
+let seq=[3,6,9,12]
+var accum=0
+for i,n in seq {
+    if i==1 {continue}
+    accum+=i*n
+}
+assert(accum==54)
+let dict={one:3,two:6,three:9}
+let seen=[]
+for key,value in dict {
+    seen.add(key)
+    assert(dict[key]==value)
+    dict[key]=value+1
+}
+assert(seen.join(",")=="one,two,three")
+assert(dict.values().sum()==21)
+assert(dict.keys().join("/")=="one/two/three")
+assert(has(dict,"one") && !dict.has("four"))
+dict.four=null
+assert(dict.has("four"))
+let listed=[]
+for key in dict {listed.add(key)}
+assert(len(listed)==4)
+assert(seq.find(x=>x>5)==6 && seq.find(x=>x<0)==null)
+assert(seq.any(x=>x%2==0) && seq.all(x=>x>0))
+assert(seq.reduce(1,fn(total,n)=>total*n)==1944)
+assert(([] |> reduce(20,fn(a,b)=>a+b))==20)
+assert([].all(x=>false) && ![].any(x=>true))
+let data={}
+for i in 0..8100 {data["field"+str(i)]=i}
+for k,v in data {assert(data[k]==v)}
+for i in 0..8100 {assert(data["field"+str(i)]==i)}
+let decoded=json.parse(json.stringify(data))
+assert(decoded.field7100==7100 && len(decoded)==8100)
+print("Klyx 1.2.1 OK")

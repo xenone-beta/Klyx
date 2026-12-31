@@ -1,0 +1,43 @@
+import std.game
+import std.graphics
+import std.physics
+import std.input
+
+let app = Game("Klyx / First room", 480, 270, 2)
+let player = Player(2.5, 2.5)
+physics.map([
+    "11111111111",
+    "1.........1",
+    "1......1..1",
+    "1....1....1",
+    "1.........1",
+    "11111111111"
+])
+
+let panel = graphics.texture(64, 64)
+graphics.target(panel)
+graphics.clear("#406071")
+graphics.rect(2, 2, 60, 60, "#567F8A")
+graphics.rect(4, 6, 56, 5, "#F1C68A")
+graphics.rect(4, 52, 56, 9, "#23354A")
+graphics.wall(1, panel)
+graphics.target(0)
+
+fn update(dt) {
+    let turn = int(input.down("right")) - int(input.down("left"))
+    player.rotate(input.mouseX() * 0.003 + turn * 2.0 * dt)
+    if input.down("W") { player.forward(3.0 * dt) }
+    if input.down("S") { player.forward(-3.0 * dt) }
+    if input.down("A") { player.strafe(-3.0 * dt) }
+    if input.down("D") { player.strafe(3.0 * dt) }
+}
+fn draw() {
+    graphics.renderWorld(player)
+    graphics.circle(240, 135, 2, "#FFFFFF")
+    graphics.rect(12, 12, 236, 24, "#142032")
+    graphics.text("WASD / MOUSE / ESC", 20, 17, "#FFF2D0", 2)
+}
+input.capture(true)
+app.onUpdate(update)
+app.onDraw(draw)
+app.run()

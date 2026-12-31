@@ -1,0 +1,6 @@
+let items=[]
+for i in 0..20000 {items.add(i)}
+var checksum=0
+repeat 1000 {checksum+=items.sum()}
+assert(checksum==199990000000)
+print(checksum)

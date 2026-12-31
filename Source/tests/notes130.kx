@@ -1,0 +1,44 @@
+// Klyx Notes · locally stored text, one JSON object per line.
+fn searchNotes(file, query) {
+    let found=[]
+    if exists(file) {
+        let rows=split(read(file),"\n")
+        for line in rows {
+            if len(trim(line))==0 {continue}
+            let note=parseJson(line)
+            if contains(note.title,query) || contains(note.body,query) {
+                found.add(note.title + " — " + note.body)
+            }
+        }
+    }
+    return found
+}
+fn main(){
+    let file="klyx-notes.jsonl"
+    let fields=form("Klyx Notes",{"Заголовок":"","Заметка":"","Поиск":""},"Продолжить")
+    if len(fields)>0 {
+        let title=trim(fields["Заголовок"])
+        let body=trim(fields["Заметка"])
+        let query=trim(fields["Поиск"])
+        if len(body)>0 {
+            let record={title:len(title)>0 ? title : "Без названия", body:body}
+            if !appendText(file,json(record)+"\n") {
+                alert("Klyx Notes","Не удалось сохранить заметку.")
+                return 1
+            }
+        }
+        let notes=searchNotes(file,query)
+        if len(notes)==0 {
+            alert("Klyx Notes","Заметок не найдено. Чтобы добавить запись, заполните поле «Заметка».")
+        } else {
+            let recent=[]
+            var i=len(notes)
+            while i>0 && len(recent)<8 {
+                i-=1
+                recent.add(substr(notes[i],0,68))
+            }
+            alert("Klyx Notes · " + str(len(notes)),join(recent,"\n"))
+        }
+    }
+    return 0
+}

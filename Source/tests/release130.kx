@@ -1,0 +1,26 @@
+struct Item<T> {
+    label:str
+    value:T
+    fn describe() => self.label + ": " + str(self.value)
+}
+fn factorial(n:int)->int {
+    if n <= 1 {return 1}
+    return n * factorial(n-1)
+}
+fn total(xs:[int])->int {
+    var value=0
+    for x in xs {value+=x}
+    return value
+}
+let nums=[1,2,3]
+nums[1]+=5
+nums.add(8)
+let row=Item("Итого",total(nums))
+print(row.describe())
+let doc={items:nums, message:"Привет", valid:true}
+let restored=parseJson(json(doc))
+assert(restored.items[1]==7)
+assert(restored.valid)
+assert(factorial(7)==5040)
+assert(join(split("a,b,c",","),"/")=="a/b/c")
+print(json(restored))

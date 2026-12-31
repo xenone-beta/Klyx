@@ -1,0 +1,4 @@
+fn score(a,b,c,d) => a*b-(c+d)*d+12
+fn subtract(x,y)=>x-y
+fn aVeryLongFunction(x)=>-x*1234567
+fn answer()=>42

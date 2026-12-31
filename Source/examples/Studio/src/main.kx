@@ -1,0 +1,20 @@
+import ui
+let win = Window("Klyx Studio   /   Native", 880, 710)
+win.title("ИСХОДНЫЙ КОД     /     UTF-8")
+win.input("path", "src/main.kx")
+win.button("Открыть", fn() {
+    let path = win.value("path")
+    if exists(path) && ends_with(path,".kx") {
+        win.set("source", read(path))
+    } else { win.notify("Укажите существующий файл .kx") }
+})
+win.editor("source", "", 350)
+win.input("newpath","copy.kx")
+win.button("Сохранить копию",fn(){
+    let path=win.value("newpath")
+    if !exists(path) && ends_with(path,".kx") {
+        write(path,win.value("source"))
+        win.notify("Сохранено")
+    } else { win.notify("Выберите новое имя .kx") }
+})
+win.show()

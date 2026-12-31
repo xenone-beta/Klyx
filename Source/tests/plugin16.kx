@@ -1,0 +1,4 @@
+assert(foreign("scale",3,2.5)==7.5)
+assert(foreign("echo","Привет")=="Привет")
+assert(foreign("invert",false))
+print("ABI OK")

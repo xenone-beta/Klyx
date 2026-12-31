@@ -1,0 +1,12 @@
+var finished=0
+fn notify(t){finished+=1}
+let fast=then(delay(2),fn(ok){return 8})
+let second=then(fast,fn(n){return n*2})
+onComplete(second,notify)
+await delay(35)
+assert(finished==1)
+assert((await second)==16)
+let pending=then(delay(2),fn(ok){return 63})
+assert(awaitAny([pending],500)==0)
+assert((await pending)==63)
+print("pump OK")

@@ -1,0 +1,6 @@
+let items=[]
+for i in 0..12000 { items.add(i%8000) }
+let keys=unique(items)
+assert(len(keys)==8000)
+assert(keys[7999]==7999)
+print(keys.sum())

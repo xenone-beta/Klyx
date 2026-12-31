@@ -1,0 +1,2 @@
+fn term(i) => i*i+1
+fn main() => sumRange(term, 0, 5)

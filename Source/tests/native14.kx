@@ -1,0 +1,19 @@
+fn square(x) => x*x
+fn score(start, stop) {
+    var total = 0
+    for i in start..stop {
+        if i%2 == 0 { total += square(i) }
+        else { total += 1 }
+    }
+    return total
+}
+fn main() {
+    let base = score(0, 10)
+    var count = 3
+    var result = base
+    while count > 0 {
+        result -= 1
+        count -= 1
+    }
+    return result
+}

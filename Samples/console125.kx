@@ -1,0 +1,7 @@
+print("Hello, World!")
+fn square(x:int)->int {return x*x}
+let data=[4,5,6]
+for i in 0..len(data) {
+ print("Квадрат",square(getOr(data,i,0)))
+}
+print(-9223372036854775808,0,9223372036854775807,1<2,3<2)

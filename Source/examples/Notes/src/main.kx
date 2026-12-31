@@ -1,0 +1,11 @@
+import ui
+persistent var note = ""
+let win = Window("Klyx Notes", 760, 560)
+win.title("ЗАМЕТКИ     /     Локальный черновик")
+win.editor("note", note, 330)
+win.button("Сохранить", fn() {
+    note = win.value("note")
+    win.set("status", "Сохранено в профиле пользователя")
+})
+win.text("Перед закрытием сохраните изменения", "status")
+win.show()

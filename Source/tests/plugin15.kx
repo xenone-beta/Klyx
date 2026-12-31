@@ -1,0 +1,2 @@
+assert(foreignInt(-42,7)==7)
+print(foreignInt(21,42))

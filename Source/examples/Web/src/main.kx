@@ -1,0 +1,20 @@
+import web
+import std.database
+let app=Web()
+let token=env("KLYX_TOKEN")
+if len(token)<12 {
+    print("Задайте KLYX_TOKEN длиной от 12 символов в окружении.")
+    exit(1)
+}
+app.bearer(token)
+sql("notes.db","CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+app.get("/",fn(){return """<!doctype html><meta charset="utf-8"><h1>Klyx Notes API</h1><p>GET /notes · POST /notes</p>"""})
+app.get("/notes",fn(){return sql("notes.db","SELECT * FROM notes ORDER BY id DESC LIMIT 50")})
+app.post("/notes",fn(req: Request){
+    if len(req.body)>0 && len(req.body)<2048 {
+        sql("notes.db","INSERT INTO notes(title) VALUES (?)",[req.body])
+        return {"ok":true}
+    }
+    return {"ok":false}
+})
+app.listen(8082)

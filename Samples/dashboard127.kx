@@ -1,0 +1,15 @@
+let catalog = httpGetAsync("https://klyx-kpm-xn16.vercel.app/catalog.json")
+let timer = delay(100)
+let name = trim(prompt("Klyx  /  KPM", "Название пакета", "units"))
+if chars(name) > 0 {
+    await timer
+    let body = await catalog
+    let code = status(catalog)
+    if code == 200 {
+        let key = "\"name\":\"" + name + "\""
+        let result = contains(body,key) ? "Пакет найден" : "Пакет не найден"
+        alert("Klyx  /  KPM", result + ": " + name)
+    } else {
+        alert("Klyx  /  KPM", "Каталог недоступен. HTTP " + str(code))
+    }
+}

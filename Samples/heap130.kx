@@ -1,0 +1,23 @@
+fn wrap(items) {
+    let outer=[items]
+    for i in 0..10000 {
+        let scratch = [i,"item" + str(i)]
+        if i==9999 {outer.add(scratch)}
+    }
+    return outer
+}
+let cycle=[]
+cycle.add(cycle)
+var n=0
+while n<6000 {
+    let orphan=[]
+    orphan.add(orphan)
+    n+=1
+}
+let shared=[1234]
+let result=wrap(shared)
+shared[0]=42
+assert(result[0][0]==42)
+assert(result[1][1]=="item9999")
+assert(heapBytes()<4194304)
+print("heap ok")

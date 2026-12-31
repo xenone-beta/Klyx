@@ -1,0 +1,13 @@
+fn price(base:float,rate:float)->float {
+    return base*(1.0-rate)
+}
+async fn half(x:float)->float {return x/2.0}
+let payload=parseJson("{\"price\":12.5,\"rate\":2e-1,\"name\":\"\\u041a\\u043b\\u0438\\u043a\\u0441\"}")
+let result=price(payload.price,payload.rate)
+assert(result==10.0)
+let amount=await half(result)
+assert(amount==5.0)
+assert(sqrt(2.25)==1.5)
+assert(sum([1.25,0.25,1])==2.5)
+assert(parseJson(json(payload)).name=="Кликс")
+print(payload.name,result,amount)

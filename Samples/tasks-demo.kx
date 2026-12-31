@@ -1,0 +1,31 @@
+// Klyx 1.6.0   |   F5
+struct Report<T> {
+    title:str
+    value:T
+    fn show() { print(self.title, self.value) }
+}
+
+fn squares(start:int, stop:int)->int {
+    var result=0
+    for i in start..stop {result+=i*i}
+    return result
+}
+
+let numbers=freeze([8,3,8,10,3,4])
+let report=Report("Сумма уникальных чисел",unique(numbers).sum())
+report.show()
+
+let left=spawn(squares,0,5000)
+let right=spawn(squares,5000,10000)
+let parts=awaitAll([left,right])
+assert(parts.sum()==333283335000)
+print("Сумма квадратов",parts.sum())
+
+fn notify(task){print("Таймер завершён", ready(task))}
+onComplete(delay(50),notify)
+print("Основной код завершён")
+
+fn square16(n:int)->int {return n*n}
+let batch=spawnMap(square16,[2,3,4,5])
+let sumJob=then(batch,fn(items){return items.sum()})
+print("Сумма фоновой задачи",await sumJob)

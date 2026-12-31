@@ -1,0 +1,13 @@
+fn square(i) => i*i
+fn second<T,U>(a:T,b:U)->U => b
+async fn collectResults(a,b) {
+ let values=awaitAll([a,b])
+ return values[0]+values[1]
+}
+let left=spawnSum(square,0,5000)
+let right=spawnSum(square,5000,10000)
+let result=await collectResults(left,right)
+assert(result==333283335000)
+assert(ready(left))
+assert(await left==await left)
+print(second("sum",result))

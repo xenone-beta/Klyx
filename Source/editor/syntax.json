@@ -1,0 +1,68 @@
+{
+  "scopeName": "source.klyx",
+  "patterns": [
+    {
+      "name": "comment.block.klyx",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    {
+      "name": "storage.modifier.klyx",
+      "match": "@(cache|limit|native)"
+    },
+    {
+      "name": "storage.type.klyx",
+      "match": "\\b([iu](8|16|32|64)|f32|f64|any|tuple|set|char)\\b"
+    },
+    {
+      "name": "meta.embedded.block.html",
+      "begin": "\"\"\"(?=\\s*<)",
+      "end": "\"\"\"",
+      "patterns": [
+        {
+          "include": "text.html.basic"
+        }
+      ]
+    },
+    {
+      "name": "comment.line.klyx",
+      "match": "(//|#).*$"
+    },
+    {
+      "name": "string.quoted.triple.klyx",
+      "begin": "\"\"\"",
+      "end": "\"\"\""
+    },
+    {
+      "name": "string.quoted.double.klyx",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.klyx",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.klyx",
+      "match": "\\b(strict|step|or|retry|delay|watch|measure|using|extension|operator|public|private|protected|static|persistent|computed|after|every|init|repeat|switch|extends|interface|implements|defer|if|else|match|try|catch|async|await|while|for|in|return|break|continue|import)\\b"
+    },
+    {
+      "name": "storage.type.klyx",
+      "match": "\\b(fn|var|const|class|extends|implements|enum|let|struct|int|float|bool|str|json|void)\\b"
+    },
+    {
+      "name": "constant.language.klyx",
+      "match": "\\b(true|false|null)\\b"
+    },
+    {
+      "name": "constant.numeric.klyx",
+      "match": "\\b(0[xX][a-fA-F0-9]+|[0-9]+(\\.[0-9]+)?)\\b"
+    },
+    {
+      "name": "entity.name.function.klyx",
+      "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()"
+    }
+  ]
+}

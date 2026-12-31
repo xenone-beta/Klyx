@@ -1,0 +1,6 @@
+*.kx text eol=lf
+*.kxl text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+Source/src/seed.h linguist-generated=true
+Source/src/templates127.h linguist-generated=true

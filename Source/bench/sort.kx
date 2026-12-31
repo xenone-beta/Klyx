@@ -1,0 +1,5 @@
+let items=[]
+for n in 0..6000 { items.add((n*2377)%6000) }
+let ordered=sorted(items)
+assert(ordered[0]==0 && ordered[5999]==5999)
+print(ordered[4355])

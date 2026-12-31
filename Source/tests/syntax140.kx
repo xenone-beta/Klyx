@@ -1,0 +1,15 @@
+fn logReturn(list,x=10,y=7) {
+    defer {list.add("end")}
+    defer {list.add("first")}
+    for i in 0..3 {
+        defer {list.add(str(i))}
+        if i==0 {continue}
+        if i==1 {break}
+    }
+    return [x,y]
+}
+let out=[]
+let (a,b)=logReturn(out,y:42)
+assert(a==10 && b==42)
+assert(join(out,",")=="0,1,first,end")
+print(json(out),a,b)

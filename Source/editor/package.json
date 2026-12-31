@@ -1,0 +1,175 @@
+{
+  "name": "klyx-language",
+  "publisher": "klyx-local",
+  "displayName": "Klyx Native",
+  "version": "1.4.0",
+  "description": "Klyx 1.4.0 · Windows x64 · Native and VM tooling",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "icon": "klyx.png",
+  "activationEvents": [
+    "onLanguage:klyx"
+  ],
+  "categories": [
+    "Programming Languages"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "klyx",
+        "aliases": [
+          "Klyx",
+          "kx"
+        ],
+        "extensions": [
+          ".kx",
+          ".kxl"
+        ],
+        "icon": {
+          "light": "./klyx.svg",
+          "dark": "./klyx.svg"
+        },
+        "configuration": "./language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "klyx",
+        "scopeName": "source.klyx",
+        "path": "./syntax.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "klyx.run",
+        "title": "Klyx: Запустить",
+        "icon": "$(play)"
+      },
+      {
+        "command": "klyx.stop",
+        "title": "Klyx: Остановить",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "klyx.build",
+        "title": "Klyx: Собрать EXE",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "klyx.test",
+        "title": "Klyx: Тесты проекта"
+      },
+      {
+        "command": "klyx.new",
+        "title": "Klyx: Новый проект"
+      },
+      {
+        "command": "klyx.docs",
+        "title": "Klyx: Справка"
+      },
+      {
+        "command": "klyx.profile",
+        "title": "Klyx: Профиль выполнения"
+      },
+      {
+        "command": "klyx.debug",
+        "title": "Klyx: Пошаговая отладка в терминале"
+      },
+      {
+        "command": "klyx.lint",
+        "title": "Klyx: Проверить код"
+      },
+      {
+        "command": "klyx.coverage",
+        "title": "Klyx: Покрытие текущей программы"
+      },
+      {
+        "command": "klyx.runNative",
+        "title": "Klyx: Запустить в нативном режиме"
+      },
+      {
+        "command": "klyx.buildNative",
+        "title": "Klyx: Собрать нативный EXE"
+      },
+      {
+        "command": "klyx.checkStrict",
+        "title": "Klyx: Строгая проверка нативного кода"
+      },
+      {
+        "command": "klyx.debugNative",
+        "title": "Klyx: Пошаговая нативная отладка"
+      },
+      {
+        "command": "klyx.profileNative",
+        "title": "Klyx: Счётчики выполнения нативной программы"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "klyx.run",
+          "when": "editorLangId == klyx",
+          "group": "navigation@1"
+        },
+        {
+          "command": "klyx.stop",
+          "when": "editorLangId == klyx",
+          "group": "navigation@2"
+        },
+        {
+          "command": "klyx.build",
+          "when": "editorLangId == klyx",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "klyx.run",
+        "key": "f5",
+        "when": "editorTextFocus && editorLangId == klyx && !inDebugMode"
+      },
+      {
+        "command": "klyx.buildNative",
+        "key": "f7",
+        "when": "editorTextFocus && editorLangId == klyx && !inDebugMode"
+      }
+    ],
+    "configuration": {
+      "title": "Klyx",
+      "properties": {
+        "klyx.selfHosted": {
+          "type": "boolean",
+          "default": false,
+          "description": "Собирать и запускать программы компилятором, написанным на Klyx."
+        },
+        "klyx.jit": {
+          "type": "boolean",
+          "default": true,
+          "description": "Использовать JIT для поддерживаемых циклов при запуске."
+        },
+        "klyx.release": {
+          "type": "boolean",
+          "default": true,
+          "description": "Оптимизировать сборку EXE."
+        }
+      }
+    },
+    "snippets": [
+      {
+        "language": "klyx",
+        "path": "./snippets.json"
+      }
+    ]
+  }
+}

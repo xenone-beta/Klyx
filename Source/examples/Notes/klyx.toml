@@ -1,0 +1,9 @@
+[project]
+name = "KlyxNotes"
+version = "1.0.0"
+author = "Xenone"
+entry = "src/main.kx"
+
+[build]
+console = false
+optimization = "balanced"

@@ -1,0 +1,39 @@
+enum Role { Admin, Moderator, User }
+fn permissions(role) => match role {
+ Role.Admin => "all", Role.Moderator => "mod", _ => "read"
+}
+assert(permissions(Role.Admin)=="all")
+assert(permissions(Role.User)=="read")
+interface Named { fn name() -> str }
+struct Team {
+ title: str
+ fn name() => self.title
+}
+let team=Team("Klyx")
+assert(implements(team,Named))
+let events=[]
+fn order(){
+ defer {events.add(1)}
+ defer {events.add(2)}
+ return 42
+}
+assert(order()==42)
+assert(events.join(",")=="2,1")
+fn boom(){defer { events.add(3) } return 1/0}
+assert((boom() or 4)==4)
+assert(events.join(",")=="2,1,3")
+async fn multiply(n){return n*2}
+let job=multiply(21)
+assert(await job==42)
+assert(await job==42)
+print("1.2.1 syntax OK")
+strict fn times(a:int,b:int)->int => a*b
+fn first<T>(left:T,right:T)->T => left
+assert(times(6,7)==42)
+assert((times("7",3) or -1)==-1)
+assert(first("A","B")=="A")
+assert((first(4,true) or 9)==9)
+assert(typeOf(team)=="Team")
+assert(upper("Привет, ёж")=="ПРИВЕТ, ЁЖ")
+assert(lower("ЁЖ")=="ёж")
+assert("Код".codepoints()[1]=="о")

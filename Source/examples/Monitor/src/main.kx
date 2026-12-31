@@ -1,0 +1,27 @@
+import ui
+import std.system
+let win = Window("Klyx Monitor",640,370)
+win.title("KLYX   /   SYSTEM")
+win.grid(2)
+win.text("", "platform")
+win.text("", "cpu")
+win.text("", "ram")
+win.text("", "free")
+win.text("", "disk")
+win.text("", "power")
+win.grid(1)
+fn update() {
+    let info = system.stats()
+    if info.cpu != null { win.set("cpu","CPU     " + str(info.cpu) + " %") }
+    win.set("platform", "Windows    /    " + str(info.cpus) + " потоков")
+    win.set("ram", "RAM     " + str(info.ram_total / 1MB) + " МиБ")
+    win.set("free", "Доступно     " + str(info.ram_free / 1MB) + " МиБ")
+    if info.disk_free != null { win.set("disk","Свободно на диске     " + str(info.disk_free / 1GB) + " ГиБ") }
+    win.set("power", info.battery == null ? "Батарея не обнаружена" : "Батарея     " + str(info.battery)+" %")
+}
+update()
+win.checkbox("auto","Обновлять каждую секунду")
+win.checked("auto",true)
+every 1s { if win.checked("auto") { update() } }
+win.button("Обновить сейчас",update)
+win.show()

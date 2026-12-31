@@ -1,0 +1,169 @@
+import std.game
+import std.physics
+import std.input
+import std.audio
+import std.memory
+
+let app=Game("RELAY   /   Station 03",640,360,2)
+import "art.kx"
+physics.map([
+"33333322233333333",
+"3.....1.....1...3",
+"3..5..1...5.155.3",
+"31...11..2..1...3",
+"3......5.3...1..3",
+"3...........4...2",
+"3...........4...2",
+"3......3...31...3",
+"31..5..2...31...3",
+"3...........1...3",
+"3...1....55.1...3",
+"33333332233333333"
+])
+let hero=Player(2.5,5.75,0.015)
+let targets=[
+ {x:5.4,y:5.25,live:true},
+ {x:7.8,y:6.52,live:true},
+ {x:10.4,y:4.3,live:true}
+]
+var hits=0
+var kick=0.0
+var light=0.0
+var walk=0.0
+var done=false
+var showMap=false
+var elapsed=0.0
+fn effect(length,tone){
+    let b=memory.alloc(length*2)
+    for i in 0..length {
+        let e=1.0-i*1.0/length
+        let value=int(e*e*(math.sin(i*tone*(1+e))*12500+rnd(13200)-6600))
+        b.u16(i*2,value<0?65536+value:value)
+    }
+    return audio.pcm(b,24000)
+}
+let pulse=effect(4200,0.047)
+let ping=effect(3300,0.29)
+fn reset(){
+    hero.x=2.5
+    hero.y=5.75
+    hero.angle=0.015
+    hero.pitch=0.0
+    hits=0
+    done=false
+    elapsed=0.0
+    for t in targets {t.live=true}
+    physics.setTile(12,5,4)
+    physics.setTile(12,6,4)
+}
+@native
+fn projection(x,y,c,s) => x*c+y*s
+fn shoot(){
+    kick=0.18
+    audio.emit(pulse)
+    let wall=physics.raycast(hero.x,hero.y,hero.angle)
+    var nearest=wall.distance
+    var chosen=null
+    let c=math.cos(hero.angle)
+    let s=math.sin(hero.angle)
+    for t in targets {
+        let x=t.x-hero.x
+        let y=t.y-hero.y
+        let z=projection(x,y,c,s)
+        let side=math.abs(y*c-x*s)
+        let elev=math.abs(0.54-hero.eye-hero.pitch*z*0.9225)
+        if t.live && z>0 && z<nearest && side<0.32 && elev<0.24 {
+            chosen=t
+            nearest=z
+        }
+    }
+    if chosen!=null {
+        chosen.live=false
+        hits+=1
+        light=0.14
+        audio.at(ping,hero,chosen.x,chosen.y)
+        if hits==3 {
+            physics.setTile(12,5,0)
+            physics.setTile(12,6,0)
+        }
+    }
+}
+fn update(dt){
+    if input.pressed("R") {reset()}
+    if input.pressed("M") {showMap=!showMap}
+    if done {return}
+    elapsed+=dt
+    kick=max(0.0,kick-dt)
+    light=max(0.0,light-dt)
+    let speed=(input.down("shift")?4.5:2.7)*dt
+    let forward=int(input.down("W")||input.down("up"))-int(input.down("S")||input.down("down"))
+    let side=int(input.down("D"))-int(input.down("A"))
+    let turn=int(input.down("right"))-int(input.down("left"))
+    hero.rotate(input.mouseX()*0.0028+turn*dt*2.1)
+    hero.pitch=clamp(hero.pitch-input.mouseY()*0.002,-0.27,0.27)
+    if forward!=0 || side!=0 {
+        let stepSize=speed/math.hypot(forward,side)
+        hero.forward(forward*stepSize)
+        hero.strafe(side*stepSize)
+        walk+=speed*4
+    }
+    hero.eye=0.52+math.sin(2*walk)*0.011
+    if kick<=0 && (input.down("mouse1")||input.down("space")) {shoot()}
+    if hits==3 && hero.x>12.8 && hero.y>=5 && hero.y<7 {done=true}
+}
+fn mapHud(){
+    r(13,57,128,98,deep)
+    for j in 0..12 {
+        for i in 0..17 {
+            let tile=physics.tile(i,j)
+            if tile>0 {r(18+i*7,64+j*7,6,6,tile==4?red:"#688490")}
+        }
+    }
+    for t in targets {if t.live {dot(18+t.x*7,64+t.y*7,2,red)}}
+    let x=18+hero.x*7
+    let y=64+hero.y*7
+    dot(x,y,3,mint)
+    l(x,y,x+math.cos(hero.angle)*9,y+math.sin(hero.angle)*9,mint)
+}
+fn draw(){
+    graphics.renderWorld(hero)
+    for t in targets {
+        if t.live {graphics.billboard(drone,t.x,t.y,0.61,0.25+0.037*math.sin(t.x+elapsed*3))}
+    }
+    if kick>0.12 {
+        tri(295,261,320,202,342,261,gold)
+        tri(298,255,276,222,349,255,red)
+        dot(320,239,17,white)
+    }
+    graphics.sprite(weapon,226+math.sin(walk)*6,242+math.sin(walk*2)*3+kick*98)
+    let mark=light>0?red:white
+    for i in [-1,1] {
+        l(320+i*5,180,320+i*10,180,mark)
+        l(320,180+i*5,320,180+i*10,mark)
+    }
+    dot(320,180,1,mark)
+    r(14,14,164,30,deep)
+    r(14,14,5,30,red)
+    txt("RELAY",28,22,white,2)
+    txt("/ 03",92,22,red,2)
+    for i in 0..3 {r(145+i*9,22,6,14,i<hits?mint:coal)}
+    r(526,14,100,22,deep)
+    txt(app.backend()=="headless"?"RELAY 4":(app.fps()==0?"---":str(app.fps()))+" FPS",534,18,mint,2)
+    r(14,315,181,31,deep)
+    txt(hits==3?"GATE OPEN":"CLEAR DRONES",24,324,hits==3?mint:white,2)
+    r(506,315,120,31,deep)
+    txt("PULSE",518,324,white,2)
+    for j in 0..4 {r(586+j*8,324,5,14,kick*20<=j?red:coal)}
+    if showMap {mapHud()}
+    if done {
+        r(156,130,328,98,deep)
+        r(156,130,328,4,mint)
+        txt("ONLINE",213,147,mint,6)
+        txt("R  /  RESTART",245,202,white,2)
+    }
+}
+input.capture(true)
+app.limit(120)
+app.onUpdate(update)
+app.onDraw(draw)
+app.run()

@@ -1,0 +1,12 @@
+import "math.kx"
+
+fn main() {
+    let p = Point(3.0, 4.0)
+    print("Длина:", length(p))
+    var numbers: [int] = []
+    for i in 0..10 { push(numbers, fib(i)) }
+    var sum = 0
+    for value in numbers { sum += value }
+    print("Сумма:", sum)
+    assert(sum == 88)
+}

@@ -1,0 +1,27 @@
+fn main() {
+    let token=environment("KLYX_BOT_TOKEN")
+    if len(token)==0 {print("Set KLYX_BOT_TOKEN to start the bot.") return 0}
+    let api="https://api.telegram.org/bot"+token+"/"
+    let db="KlyxBot.sqlite"
+    sql(db,"CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY)",[])
+    var offset=sql(db,"SELECT coalesce(max(id)+1,0) AS n FROM events",[])[0].n
+    while true {
+        let request=httpGetAsync(api+"getUpdates?timeout=5&offset="+str(offset))
+        let text=await request
+        if status(request)!=200 {print("getUpdates failed",status(request)) return 1}
+        let response=parseJson(text)
+        for event in response.result {
+            let message=event?.message
+            if message?.text!=null {
+                let answer=message.text=="/start" ? "Привет! Я бот на Klyx." : "Получено: "+substr(message.text,0,500)
+                let reply=httpPostAsync(api+"sendMessage","chat_id="+str(message.chat.id)+"&text="+urlEncode(answer))
+                await reply
+                if status(reply)!=200 {print("sendMessage failed",status(reply)) return 2}
+            }
+            sql(db,"INSERT OR IGNORE INTO events(id) VALUES(?)",[event.update_id])
+            offset=event.update_id+1
+        }
+        await delay(250)
+    }
+    return 0
+}

@@ -1,0 +1,7 @@
+[project]
+name = "Orbit"
+entry = "src/main.kx"
+version = "1.2.1"
+[build]
+optimization = "speed"
+console = false

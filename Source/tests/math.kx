@@ -1,0 +1,10 @@
+struct Point { x: float, y: float }
+
+fn length(p: Point) -> float {
+    return sqrt(p.x * p.x + p.y * p.y)
+}
+
+fn fib(n: int) -> int {
+    if n < 2 { return n }
+    return fib(n - 1) + fib(n - 2)
+}

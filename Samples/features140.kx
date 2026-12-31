@@ -1,0 +1,25 @@
+fn plus(x:int,n:int=2)->int {return x+n}
+fn copyMap(r){r.items[0]=11 return r}
+let values=[3,1,4,5,2]
+let even=values.filter(x=>x%2==0).map(x=>x*10).sorted()
+assert(json(even)=="[20,40]")
+assert(even.all(x=>x>=20))
+assert(even.any(x=>x==40))
+let none=null
+assert((none?.name ?? "empty")=="empty")
+assert((0 ?? 3)==0)
+assert((4 ?? (1/0))==4)
+assert(plus(5)==7)
+let original={items:[3],name:"Кликс"}
+let result=await spawn(copyMap,original)
+assert(original.items[0]==3)
+assert(result.items[0]==11)
+let tasks=[]
+for i in 0..200 {tasks.add(delay(50))}
+assert(len(awaitAll(tasks))==200)
+assert(checkedMul(6,7)==42)
+assert(urlEncode("a b&")=="a%20b%26")
+assert(sql(":memory:","SELECT ? AS name, ? AS n",["Привет",42])[0].name=="Привет")
+assert(ram().total>0)
+assert(cpuTime().total>0)
+print("Klyx 1.4.0",json(even))

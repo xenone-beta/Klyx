@@ -1,0 +1,10 @@
+import ui
+Window("Klyx 2", 720, 440) {
+    background = "#181818"
+    Column {
+        Text("Привет, Xenone!")
+        Button("Нажми меня") {
+            onClick => print("Clicked!")
+        }
+    }
+}

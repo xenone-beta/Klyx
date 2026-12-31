@@ -1,0 +1,17 @@
+let a = [5, 1, 5, 2]
+assert(sum(a) == 13)
+assert(unique(a)[1] == 1 && len(unique(a)) == 3)
+assert(sorted(a)[0] == 1 && a[0] == 5)
+assert(clamp(7, 0, 5) == 5)
+assert(min(4, 5) == 4 && max(4, 5) == 5)
+assert(upper("kx") == "KX" && lower("KX") == "kx")
+assert(chars("Привет") == 6 && len("Привет") == 12)
+assert(repeat("а", 3) == "ааа")
+assert(replace("aa bb aa", "aa", "c") == "c bb c")
+assert(starts_with("Klyx", "Kl") && ends_with("main.kx", ".kx"))
+assert(len(lines("one\r\ntwo\n")) == 2)
+let clock = millis()
+assert(millis() >= clock)
+var snapshot = [1, 2]
+for n in snapshot { push(snapshot, n) }
+assert(len(snapshot) == 4)

@@ -1,0 +1,9 @@
+fn first<T>(items:[T])->T => items[0]
+fn repeatItem<T>(item:T)->[T] => [item,item]
+fn selectRow<T>(items:[[T]],i:int)->[T] => items[i]
+let values:[int] = repeatItem(21)
+let rows:[[int]] = [values,[2,3]]
+let row:[int] = selectRow(rows,0)
+let answer:int = first(row)+values[1]
+assert(answer==42)
+print(answer)

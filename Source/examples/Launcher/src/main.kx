@@ -1,0 +1,16 @@
+import ui
+import std.process
+let win = Window("Klyx Launcher", 620, 360)
+persistent var target = ""
+win.title("БИБЛИОТЕКА     /     Быстрый запуск")
+win.text("Укажите полный путь к своему приложению .exe")
+win.input("path",target)
+win.button("Запустить", fn() {
+    let path = win.value("path")
+    if exists(path) && ends_with(lower(path), ".exe") {
+        target = path
+        if !process.launch(path) { win.notify("Не удалось открыть приложение") }
+    } else { win.notify("Проверьте путь к EXE") }
+})
+win.button("Открыть папку пользователя",fn(){ process.open(env("USERPROFILE")) })
+win.show()

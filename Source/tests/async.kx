@@ -1,0 +1,7 @@
+// Windows. Start examples/Chat locally first.
+fn progress(bytes){ print("Получено байт",bytes) }
+fn done(response){
+    print("HTTP",response.status)
+    assert(response.ok && response.bytes>0)
+}
+http.getAsync("http://127.0.0.1:8081/",done,progress)

@@ -1,0 +1,12 @@
+const VERSION = "2.0.0"
+var counter = 1_000
+fn square(x: int) => x * x
+fn welcome(name: str = "User") -> str { return "Привет, {name}!" }
+fn main() {
+    counter++
+    print("Klyx {VERSION}")
+    print(welcome("Xenone"))
+    print("Результат: {square(6) + counter}")
+    try { print(100 / 0) } catch error { print("Перехвачена ошибка: {error}") }
+    print("Программа продолжает работать!", color: "green")
+}

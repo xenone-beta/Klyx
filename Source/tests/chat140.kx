@@ -1,0 +1,18 @@
+fn handle(req) {
+    let db="KlyxChat.sqlite"
+    if req.method=="GET" {
+        if req.path=="/" {return asset("chat140.html")}
+        if req.path=="/messages" {
+            return sql(db,"SELECT id,body FROM messages ORDER BY id DESC LIMIT 50",[]).reversed()
+        }
+    }
+    if req.path=="/send" && (req.method=="WS" || req.method=="POST") {
+        let message=trim(req.body)
+        if chars(message)<1 || chars(message)>600 {return {ok:false}}
+        sql(db,"INSERT INTO messages(body) VALUES(?)",[message])
+        return {ok:true}
+    }
+    return null
+}
+sql("KlyxChat.sqlite","CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,body TEXT NOT NULL)",[])
+serveWeb(8790,handle,0)

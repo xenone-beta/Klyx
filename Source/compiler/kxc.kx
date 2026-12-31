@@ -1,0 +1,1212 @@
+// Klyx compiler. Source bytes -> tokens -> linked instructions -> KXB3.
+let argv=args()
+assert(len(argv)==2 || (len(argv)==3 && argv[0]=="<image>"),"klyx self input.kx -o output.kxb")
+var source=len(argv)==3?"":read(argv[0])
+var size=len(source)
+var pos=0
+var row=1
+var tok=""
+var kind=0
+let symbols=[null]
+let ids={}
+let nodes=[[]]
+let contracts140={}
+let classes140={}
+fn member140(chain,key) {
+    var it=chain
+    while it!=0 {
+        if nodes[it][1]==key {return it}
+        it=nodes[it][5]
+    }
+    return 0
+}
+fn inherit140(chain,start,field) {
+    var it=start
+    while it!=0 {
+        let item=nodes[it]
+        if member140(chain[0],item[1])==0 {
+            link(chain,emit(item[0],item[1],item[2],item[3],item[4]))
+        } else if field { problem("duplicate inherited field") }
+        it=item[5]
+    }
+}
+fn require140(methods,contract) {
+    var item=contract
+    while item!=0 {
+        let slot=member140(methods,nodes[item][1])
+        if slot==0 {problem("missing interface method "+symbols[nodes[item][1]])}
+        var arg=nodes[slot][2]
+        var count=0
+        while arg!=0 { count+=1 arg=nodes[arg][5] }
+        if str(count)!=symbols[nodes[nodes[item][2]][1]] {problem("interface method arity")}
+        item=nodes[item][5]
+    }
+}
+fn intern(label) {
+    let key=ids[label]
+    if key!=null { return key }
+    let index=len(symbols)
+    assert(index<65536,"symbol limit")
+    ids[label]=index
+    push(symbols,label)
+    return index
+}
+var file=intern(argv[0])
+let loaded={}
+loaded[argv[0]]=true
+fn context() { return [file,source,size,pos,row,tok,kind] }
+fn restore(saved) {
+    file=saved[0]
+    source=saved[1]
+    size=saved[2]
+    pos=saved[3]
+    row=saved[4]
+    tok=saved[5]
+    kind=saved[6]
+}
+fn start(text,line) {
+    source=text
+    size=len(text)
+    row=line
+    pos=0
+    if at(0)==239 && at(1)==187 && at(2)==191 { pos=3 }
+    scan()
+}
+fn loadModule(path) {
+    if loaded[path] { return 0 }
+    loaded[path]=true
+    let before=context()
+    file=intern(path)
+    start(read(path),1)
+    let body=block(true)
+    restore(before)
+    return body
+}
+fn problem(message) {
+    assert(false,symbols[file]+":"+row+": "+message+" near "+tok)
+}
+fn at(i) { return byte_at(source,i) }
+fn digit(c) { return c>=48 && c<=57 }
+fn letter(c) { return c==95 || c>=128 || c>=65 && c<=90 || c>=97 && c<=122 }
+fn scan() {
+    while pos<size {
+        let c=at(pos)
+        if c==47 && at(pos+1)==42 {
+            pos+=2
+            while pos<size && !(at(pos)==42 && at(pos+1)==47) {
+                if at(pos)==10 { row+=1 }
+                pos+=1
+            }
+            if pos>=size { problem("unterminated comment") }
+            pos+=2
+        } else if c==35 || c==47 && at(pos+1)==47 {
+            while pos<size && at(pos)!=10 { pos+=1 }
+        } else {
+            if c>32 { break }
+            if c==10 { row+=1 }
+            pos+=1
+        }
+    }
+    kind=0
+    tok=""
+    if pos>=size { return 0 }
+    let start=pos
+    let c=at(pos)
+    pos+=1
+    if letter(c) {
+        kind=4
+        while letter(at(pos)) || digit(at(pos)) { pos+=1 }
+    } else if digit(c) {
+        kind=3
+        while digit(at(pos)) || at(pos)==95 { pos+=1 }
+        if at(pos)==46 && digit(at(pos+1)) {
+            pos+=1
+            while digit(at(pos)) || at(pos)==95 { pos+=1 }
+        }
+        while letter(at(pos)) { pos+=1 }
+    } else if c==34 && at(pos)==34 && at(pos+1)==34 {
+        pos+=2
+        let begin=pos
+        while pos<size && !(at(pos)==34 && at(pos+1)==34 && at(pos+2)==34) {
+            if at(pos)==10 { row+=1 }
+            pos+=1
+        }
+        if pos>=size { problem("unterminated raw string") }
+        kind=101
+        tok=slice(source,begin,pos)
+        pos+=3
+        return 1
+    } else if c==34 {
+        kind=2
+        var begin=pos
+        while pos<size && at(pos)!=34 {
+            if at(pos)==92 {
+                tok+=slice(source,begin,pos)
+                pos+=1
+                if pos==size { problem("escape") }
+                let esc=at(pos)
+                if esc==110 { tok+="\n" }
+                else if esc==116 { tok+="\t" }
+                else if esc==114 { tok+="\r" }
+                else { tok+=slice(source,pos,pos+1) }
+                begin=pos+1
+            } else if at(pos)==10 { row+=1 }
+            pos+=1
+        }
+        if pos>=size { problem("unterminated string") }
+        tok+=slice(source,begin,pos)
+        pos+=1
+        return 1
+    } else if pos<size {
+        let pair=slice(source,start,pos+1)
+        if pair=="->" || pair=="++" || pair=="--" || pair=="|>" || pair=="?." || pair=="==" || pair=="!=" || pair==">=" || pair=="<=" || pair=="&&" || pair=="||" || pair=="+=" || pair=="-=" || pair=="*=" || pair=="/=" || pair=="%=" || pair==".." || pair=="=>" || pair==":=" || pair=="??" { pos+=1 }
+    }
+    tok=slice(source,start,pos)
+    return 1
+}
+fn is(s) { return kind!=2 && kind!=101 && tok==s }
+fn take(s) {
+    if !is(s) { return false }
+    scan()
+    return true
+}
+fn need(s) {
+    if !take(s) { problem("expected "+s) }
+}
+fn name() {
+    if kind!=4 { problem("expected identifier") }
+    let key=intern(tok)
+    scan()
+    return key
+}
+fn emit(op,key,x,y,z) {
+    let index=len(nodes)
+    assert(index<250000,"instruction limit")
+    push(nodes,[op,key,x,y,z,0,row,file])
+    return index
+}
+fn link(chain,item) {
+    if chain[0]==0 { chain[0]=item }
+    else { nodes[chain[1]][5]=item }
+    chain[1]=item
+}
+fn priority() {
+    if kind==2 || kind==101 { return 0 }
+    if tok=="|>" { return 1 }
+    if tok=="??" || tok=="or" { return 2 }
+    if tok=="||" { return 3 }
+    if tok=="&&" { return 4 }
+    if tok=="==" || tok=="!=" { return 5 }
+    if tok=="<" || tok==">" || tok=="<=" || tok==">=" || tok=="in" { return 6 }
+    if tok=="+" || tok=="-" { return 7 }
+    if tok=="*" || tok=="/" || tok=="%" { return 8 }
+    return 0
+}
+fn annotation() {
+    if take("[") { annotation() need("]") }
+    else { name() }
+    take("?")
+}
+fn literalString(raw,line) {
+    var begin=0
+    var i=0
+    var result=0
+    while i<len(raw) {
+        if byte_at(raw,i)==123 && letter(byte_at(raw,i+1)) {
+            var j=i+1
+            while j<len(raw) && byte_at(raw,j)!=125 { j+=1 }
+            if j==len(raw) { break }
+            let prefix=emit(2,intern(slice(raw,begin,i)),0,0,0)
+            if result==0 { result=prefix }
+            else { result=emit(13,intern("+"),result,prefix,0) }
+            let saved=context()
+            start(slice(raw,i+1,j),line)
+            let term=expression(1)
+            if !is("") { problem("interpolation") }
+            restore(saved)
+            result=emit(13,intern("+"),result,term,0)
+            begin=j+1
+            i=j
+        }
+        i+=1
+    }
+    let tail=emit(2,intern(slice(raw,begin,len(raw))),0,0,0)
+    if result==0 { return tail }
+    return emit(13,intern("+"),result,tail,0)
+}
+fn literalNumber(raw) {
+    let number=replace(raw,"_","")
+    var j=0
+    while digit(byte_at(number,j)) || byte_at(number,j)==46 { j+=1 }
+    let unit=slice(number,j,len(number))
+    let scales={"":1,ms:1,s:1000,min:60000,KB:1024,MB:1048576,GB:1073741824}
+    if scales[unit]==null { problem("unknown unit") }
+    return emit(3,intern(slice(number,0,j)),scales[unit],0,0)
+}
+fn functionNode(key) {
+    need("(")
+    let params=sequenceOf(")",1)
+    var resultHint=0
+    if take("->") {
+        let rt=typedHint(0)
+        if !take("?") {resultHint=emit(5,intern("typed"),0,rt,0)}
+    }
+    var body=0
+    if take("=>") { body=emit(20,0,expression(1),0,0) }
+    else { body=block(false) }
+    return emit(7,key,params,body,resultHint)
+}
+fn sequenceOf(end,mode) {
+    let chain=[0,0]
+    while !take(end) {
+        if mode==1 {
+            let key=name()
+            var paramHint=0
+            if take(":") {paramHint=typedHint(0) if take("?") {paramHint=0}}
+            var initial=0
+            if take("=") { initial=expression(1) }
+            link(chain,emit(15,key,initial,0,paramHint))
+        } else if mode==2 {
+            var key=0
+            if kind==2 { key=intern(tok) scan() }
+            else { key=name() }
+            need(":")
+            link(chain,emit(15,key,expression(1),0,0))
+        } else {
+            var item=expression(1)
+            if nodes[item][0]==4 && (take(":") || take("=")) {
+                item=emit(15,nodes[item][1],expression(1),0,0)
+            }
+            link(chain,item)
+        }
+        if !take(",") { need(end) break }
+    }
+    return chain[0]
+}
+fn expression(low) {
+    let line=row
+    var x=0
+    if kind==2 { x=literalString(tok,line) scan() }
+    else if kind==101 { x=emit(2,intern(tok),0,0,0) scan() }
+    else if kind==3 { x=literalNumber(tok) scan() }
+    else if is("asset") || is("assetBytes") {
+        let asBytes=is("assetBytes")
+        scan()
+        need("(")
+        if kind!=2 { problem("expected path") }
+        let path=symbols[file]
+        var end=len(path)
+        while end>0 && byte_at(path,end-1)!=47 && byte_at(path,end-1)!=92 { end-=1 }
+        let resource=slice(path,0,end)+tok
+        if asBytes { x=emit(32,intern(read_hex(resource)),0,0,0) }
+        else { x=emit(2,intern(read(resource)),0,0,0) }
+        scan()
+        need(")")
+    }
+    else if take("await") { x=emit(35,0,expression(9),0,0) }
+    else if take("match") {
+        let selected=expression(1)
+        let arms=[0,0]
+        var fallback=0
+        need("{")
+        while !is("}") {
+            if take("_") {
+                need("=>")
+                fallback=expression(1)
+                take(",")
+                if !is("}") { problem("match: _ must be last") }
+                break
+            }
+            let labels=[0,0]
+            while true {
+                if kind==4 && !is("true") && !is("false") && !is("null") {
+                    let owner=emit(4,name(),0,0,0)
+                    need(".")
+                    link(labels,emit(9,name(),owner,0,0))
+                }
+                else if kind==2 || kind==101 || kind==3 || is("-") { link(labels,expression(9)) }
+                else if is("true") || is("false") || is("null") { link(labels,emit(4,name(),0,0,0)) }
+                else { problem("match: expected literal or _") }
+                if !take(",") { break }
+            }
+            need("=>")
+            link(arms,emit(15,0,labels[0],expression(1),0))
+            if !take(",") { break }
+        }
+        if fallback==0 { problem("match: expected final _ => value") }
+        need("}")
+        x=emit(33,0,selected,arms[0],fallback)
+    }
+    else if take("fn") { x=functionNode(0) }
+    else if take("try") {
+        let body=expression(3)
+        need("??")
+        x=emit(28,0,body,expression(1),0)
+    } else if take("(") {
+        x=expression(1)
+        if take(",") {
+            nodes[x][5]=sequenceOf(")",0)
+            x=emit(5,0,x,0,0)
+        } else { need(")") }
+    }
+    else if take("[") { x=emit(5,0,sequenceOf("]",0),0,0) }
+    else if take("{") { x=emit(6,0,sequenceOf("}",2),0,0) }
+    else if is("!") || is("-") {
+        let op=intern(tok)
+        scan()
+        let operand=expression(9)
+        if symbols[op]=="-" && nodes[operand][0]==3 && symbols[nodes[operand][1]]=="9223372036854775808" {
+            nodes[operand][1]=intern("-9223372036854775808")
+            x=operand
+        } else {x=emit(12,op,operand,0,0)}
+    } else {
+        let key=name()
+        if take("=>") { x=emit(7,0,emit(15,key,0,0,0),emit(20,0,expression(1),0,0),0) }
+        else { x=emit(4,key,0,0,0) }
+    }
+    while true {
+        if take("(") { x=emit(11,0,x,sequenceOf(")",0),0) }
+        else if take("[") { x=emit(10,0,x,expression(1),0) need("]") }
+        else if take("?.") { x=emit(9,name(),x,1,0) }
+        else if take(".") { x=emit(9,name(),x,0,0) }
+        else if low==1 && take("?") {
+            if is(";") {return emit(12,intern("propagate140"),x,0,0)}
+            let yes=expression(1)
+            need(":")
+            x=emit(14,0,x,yes,expression(1))
+        } else {
+            let power=priority()
+            if power<low { break }
+            let op=intern(tok)
+            let safe=is("or")
+            scan()
+            let right=expression(power+1)
+            if power==1 {
+                if nodes[right][0]!=11 { problem("expected call") }
+                nodes[x][5]=nodes[right][3]
+                nodes[right][3]=x
+                x=right
+            } else if safe { x=emit(28,0,x,right,0) }
+            else { x=emit(13,op,x,right,0) }
+        }
+    }
+    nodes[x][6]=line
+    return x
+}
+fn block(top) {
+    if !top { need("{") }
+    let chain=[0,0]
+    while !is("") && (top || !is("}")) {
+        if take(";") { continue }
+        let line=row
+        let item=statement()
+        nodes[item][6]=line
+        if nodes[item][0]==15 && nodes[item][2]!=0 {
+            let initial=nodes[nodes[item][2]]
+            if initial[0]==12 && symbols[initial[1]]=="propagate140" {
+                let tmp=intern("$result"+str(item))
+                link(chain,emit(15,tmp,initial[2],0,0))
+                let ref=emit(4,tmp,0,0,0)
+                let ok=emit(9,intern("ok"),ref,0,0)
+                link(chain,emit(17,0,emit(12,intern("!"),ok,0,0),emit(20,0,ref,0,0),0))
+                nodes[item][2]=emit(9,intern("value"),ref,0,0)
+            }
+        }
+        link(chain,item)
+    }
+    if !top { need("}") }
+    return emit(1,0,chain[0],0,0)
+}
+fn bodyNode() {
+    if take("=>") { return statement() }
+    return block(false)
+}
+fn typedHint(d) {
+    if d>12 { problem("Type nesting limit") }
+    if take("[") {
+        let child=typedHint(d+1)
+        need("]")
+        return emit(4,intern("["+symbols[nodes[child][1]]+"]"),child,0,0)
+    }
+    return emit(4,name(),0,0,0)
+}
+fn contractFn(key,generic){
+    need("(")
+    let params=[0,0]
+    while !take(")") {
+        let arg=name()
+        need(":")
+        let hint=typedHint(0)
+        link(params,emit(15,arg,0,0,hint))
+        if !take(",") {need(")") break}
+    }
+    need("->")
+    let result=typedHint(0)
+    var body=0
+    if take("=>") {body=emit(20,0,expression(1),0,0)}
+    else {body=block(false)}
+    return emit(7,key,params[0],body,emit(5,intern("strict"),generic,result,0))
+}
+fn generics15(){
+        let param=emit(4,name(),0,0,0)
+        var lastParam=param
+        var paramCount=1
+        while take(","){
+            let typeKey=name()
+            paramCount+=1
+            assert(paramCount<=8,"8 generic parameters maximum")
+            var tparam=param
+            while tparam!=0 {assert(nodes[tparam][1]!=typeKey,"Duplicate generic") tparam=nodes[tparam][5]}
+            let more=emit(4,typeKey,0,0,0)
+            nodes[lastParam][5]=more
+            lastParam=more
+        }
+        need(">")
+        return param
+}
+fn statement() {
+    if take("strict") {need("fn") return contractFn(name(),0)}
+    if take("defer") { return emit(34,0,block(false),0,0) }
+    if take("async") {
+        need("fn")
+        let index=functionNode(name())
+        let spec=nodes[index][4]
+        if spec!=0 {nodes[spec][1]=intern("async")}
+        else {nodes[index][4]=emit(5,intern("async"),0,0,0)}
+        return index
+    }
+    if is("enum") || is("interface") {
+        let iface=is("interface")
+        scan()
+        let key=name()
+        let fields=[0,0]
+        let declared={}
+        need("{")
+        while !take("}") {
+            if iface { need("fn") }
+            let item=name()
+            if declared[str(item)] { problem("duplicate member") }
+            declared[str(item)]=true
+            var value=0
+            if iface {
+                need("(")
+                var arg=sequenceOf(")",1)
+                var count=0
+                while arg!=0 { count+=1 arg=nodes[arg][5] }
+                if take("->") { annotation() }
+                value=emit(3,intern(str(count)),1,0,0)
+            } else { value=emit(2,intern(symbols[key]+"."+symbols[item]),0,0,0) }
+            link(fields,emit(15,item,value,0,0))
+            if iface { take(";") }
+            else if !take(",") { need("}") break }
+        }
+        if iface {contracts140[str(key)]=fields[0]}
+        return emit(15,key,emit(6,0,fields[0],0,0),0,0)
+    }
+    if take("@") {
+        var tag=0
+        var left=0
+        var right=0
+        if take("limit") {
+            need("(")
+            left=expression(1)
+            need(",")
+            right=expression(1)
+            need(")")
+            if nodes[left][0]!=3 || nodes[right][0]!=3 { problem("expected numbers") }
+        } else if take("native") { tag=intern("native") }
+        else { need("cache") }
+        need("fn")
+        let spec=emit(5,tag,left,right,0)
+        let index=functionNode(name())
+        nodes[index][4]=spec
+        return index
+    }
+    if take("import") {
+        if kind==2 {
+            let path=symbols[file]
+            var end=len(path)
+            while end>0 && byte_at(path,end-1)!=47 && byte_at(path,end-1)!=92 { end-=1 }
+            let full=slice(path,0,end)+tok
+            scan()
+            return emit(26,0,loadModule(full),0,0)
+        }
+        let key=name()
+        while take(".") { name() }
+        let path="packages/"+symbols[key]+".kxl"
+        if exists(path) { return emit(26,key,loadModule(path),0,0) }
+        if symbols[key]!="std" && symbols[key]!="ui" && symbols[key]!="web" { problem("unknown package") }
+        return emit(26,key,0,0,0)
+    }
+    if take("fn") {
+        let key=name()
+        if !take("<") {return functionNode(key)}
+        let param=generics15()
+        return contractFn(key,param)
+    }
+    if take("class") || take("struct") {
+        let key=name()
+        var record=0
+        if take("<") {record=emit(5,intern("record"),generics15(),0,0)}
+        let fields=[0,0]
+        let methods=[0,0]
+        var baseClass=0
+        if take("extends") {
+            baseClass=classes140[str(name())]
+            if baseClass==null || record!=0 || nodes[baseClass][4]!=0 {problem("expected previously declared non-generic base class")}
+            inherit140(fields,nodes[baseClass][2],true)
+        }
+        let requirements=[]
+        if take("implements") {
+            while true {
+                let spec=contracts140[str(name())]
+                if spec==null {problem("unknown interface")}
+                requirements.add(spec)
+                if !take(",") {break}
+            }
+        }
+        need("{")
+        while !take("}") {
+            if take("fn") { link(methods,functionNode(name())) }
+            else if take("init") {if record!=0 {problem("Generic record uses field constructor")} link(methods,functionNode(intern("init"))) }
+            else {
+                let label=name()
+                need(":")
+                var hint=0
+                if record!=0 {hint=typedHint(0)} else {annotation()}
+                link(fields,emit(15,label,0,0,hint))
+            }
+            take(",")
+            take(";")
+        }
+        if baseClass!=0 {inherit140(methods,nodes[baseClass][3],false)}
+        for spec in requirements {require140(methods[0],spec)}
+        let classNode=emit(8,key,fields[0],methods[0],record)
+        classes140[str(key)]=classNode
+        return classNode
+    }
+    if take("watch") { return emit(29,name(),block(false),0,0) }
+    if take("retry") {
+        let count=expression(1)
+        need("delay")
+        return emit(30,0,count,expression(1),block(false))
+    }
+    if take("measure") { return emit(25,0,expression(1),block(false),0) }
+    if take("after") { return emit(24,0,expression(1),block(false),0) }
+    if take("every") { return emit(24,0,expression(1),block(false),1) }
+    let persist=take("persistent")
+    if is("computed") || is("var") || is("let") || is("const") {
+        var mode=0
+        if is("var") { mode=1 }
+        if is("computed") { mode=2 }
+        if persist { mode=3 }
+        scan()
+        if take("(") {
+            let group=[0,0]
+            link(group,emit(15,name(),0,0,0))
+            while take(",") { link(group,emit(15,name(),0,0,0)) }
+            need(")")
+            need("=")
+            return emit(31,0,group[0],expression(1),mode)
+        }
+        let key=name()
+        var defHint=0
+        if take(":") {
+            defHint=typedHint(0)
+            if take("?") {defHint=0}
+        }
+        need("=")
+        return emit(15,key,expression(1),mode,defHint)
+    }
+    if take("if") {
+        let cond=expression(1)
+        let yes=bodyNode()
+        var no=0
+        if take("else") {
+            if is("if") { no=statement() }
+            else { no=bodyNode() }
+        }
+        return emit(17,0,cond,yes,no)
+    }
+    if take("while") { return emit(19,0,expression(1),block(false),0) }
+    if take("repeat") { return emit(18,0,0,expression(1),block(false)) }
+    if take("for") {
+        let key=name()
+        var second=0
+        if take(",") { second=name() }
+        if key==second { problem("duplicate loop variable") }
+        need("in")
+        let first=expression(1)
+        var last=0
+        var stride=0
+        if take("..") {
+            last=expression(1)
+            if take("step") { stride=expression(1) }
+        }
+        let body=block(false)
+        if second!=0 && last!=0 { problem("range requires one name") }
+        nodes[body][1]=second
+        nodes[body][3]=stride
+        return emit(18,key,first,last,body)
+    }
+    if take("break") { return emit(21,0,0,0,0) }
+    if take("continue") { return emit(22,0,0,0,0) }
+    if take("return") {
+        if is("}") || is(";") || is("") { return emit(20,0,0,0,0) }
+        return emit(20,0,expression(1),0,0)
+    }
+    if take("try") {
+        let body=block(false)
+        need("catch")
+        return emit(23,name(),body,block(false),0)
+    }
+    let target=expression(1)
+    if take(":=") {
+        if nodes[target][0]!=4 { problem("name required") }
+        return emit(15,nodes[target][1],expression(1),1,0)
+    }
+    if is("++") || is("--") {
+        let op=intern(tok)
+        scan()
+        return emit(16,op,target,emit(3,intern("1"),1,0,0),0)
+    }
+    if is("=") || is("+=") || is("-=") || is("*=") || is("/=") || is("%=") {
+        let op=intern(tok)
+        scan()
+        return emit(16,op,target,expression(1),0)
+    }
+    return emit(27,0,target,0,0)
+}
+let output=["KXB3"]
+fn word(n) {
+    var j=0
+    while j<4 {
+        push(output,n%256)
+        n=n/256
+        j+=1
+    }
+}
+// Standalone WebAssembly backend. Numeric exports use the i64 ABI.
+fn unsignedBytes(buf,n) {
+    assert(n>=0,"wasm index")
+    while n>=128 {
+        push(buf,n%128+128)
+        n=n/128
+    }
+    push(buf,n)
+}
+fn section(buf,id,part) {
+    if id>0 { push(buf,id) }
+    unsignedBytes(buf,len(part))
+    for value in part { push(buf,value) }
+}
+let exports={}
+let sizes={}
+let operators={"+":124,"-":125,"*":126,"/":127,"%":129,"==":81,"!=":82,"<":83,">":85,"<=":87,">=":89}
+fn wasmExpr(buf,index,locals) {
+    let item=nodes[index]
+    let op=item[0]
+    let key=symbols[item[1]]
+    if op==3 {
+        assert(item[2]==1 && !contains(key,"."),"wasm integer literals only")
+        var n=int(key)
+        assert(n>=0 && str(n)==key,"wasm integer out of range")
+        push(buf,66)
+        while n>=64 {
+            push(buf,n%128+128)
+            n=n/128
+        }
+        push(buf,n)
+    } else if op==4 {
+        assert(locals[key]!=null,"wasm unknown parameter "+key)
+        push(buf,32)
+        unsignedBytes(buf,locals[key])
+    } else if op==12 && key=="-" {
+        push(buf,66)
+        push(buf,0)
+        wasmExpr(buf,item[2],locals)
+        push(buf,125)
+    } else if op==13 {
+        let opcode=operators[key]
+        assert(opcode!=null,"wasm unsupported operator "+key)
+        wasmExpr(buf,item[2],locals)
+        wasmExpr(buf,item[3],locals)
+        push(buf,opcode)
+        if opcode<100 { push(buf,173) }
+    } else if op==14 {
+        wasmExpr(buf,item[2],locals)
+        push(buf,80)
+        push(buf,4)
+        push(buf,126)
+        wasmExpr(buf,item[4],locals)
+        push(buf,5)
+        wasmExpr(buf,item[3],locals)
+        push(buf,11)
+    } else if op==11 {
+        let callee=nodes[item[2]]
+        let label=symbols[callee[1]]
+        assert(callee[0]==4 && exports[label]!=null,"wasm unknown function")
+        var p=item[3]
+        var count=0
+        while p!=0 {
+            wasmExpr(buf,p,locals)
+            count+=1
+            p=nodes[p][5]
+        }
+        assert(count==sizes[label],"wasm arity")
+        push(buf,16)
+        unsignedBytes(buf,exports[label])
+    } else { problem("wasm requires an integer expression") }
+}
+fn wasm(root) {
+    let buf=[0,97,115,109,1,0,0,0]
+    let items=[]
+    var current=nodes[root][2]
+    while current!=0 {
+        let item=nodes[current]
+        assert(item[0]==7 && item[4]==0,"wasm requires function declarations")
+        let label=symbols[item[1]]
+        assert(exports[label]==null,"duplicate wasm export")
+        exports[label]=len(items)
+        push(items,item)
+        var p=item[2]
+        var count=0
+        while p!=0 {
+            assert(nodes[p][2]==0,"wasm default argument")
+            count+=1
+            p=nodes[p][5]
+        }
+        sizes[label]=count
+        current=item[5]
+    }
+    assert(len(items)>0,"missing wasm function")
+    let types=[]
+    let functions=[]
+    let names=[]
+    let bodies=[]
+    unsignedBytes(types,len(items))
+    unsignedBytes(functions,len(items))
+    unsignedBytes(names,len(items))
+    unsignedBytes(bodies,len(items))
+    for item in items {
+        let label=symbols[item[1]]
+        let locals={}
+        push(types,96)
+        unsignedBytes(types,sizes[label])
+        var p=item[2]
+        while p!=0 {
+            let key=symbols[nodes[p][1]]
+            assert(locals[key]==null,"duplicate wasm parameter")
+            locals[key]=len(locals)
+            push(types,126)
+            p=nodes[p][5]
+        }
+        push(types,1)
+        push(types,126)
+        unsignedBytes(functions,exports[label])
+        unsignedBytes(names,len(label))
+        for i in 0..len(label) { push(names,byte_at(label,i)) }
+        push(names,0)
+        unsignedBytes(names,exports[label])
+        var body=nodes[item[3]]
+        if body[0]==1 {
+            assert(body[2]!=0,"missing wasm return")
+            body=nodes[body[2]]
+        }
+        assert(body[0]==20 && body[5]==0 && body[2]!=0,"wasm requires one return")
+        let instructions=[0]
+        wasmExpr(instructions,body[2],locals)
+        push(instructions,11)
+        section(bodies,0,instructions)
+    }
+    section(buf,1,types)
+    section(buf,3,functions)
+    section(buf,7,names)
+    section(buf,10,bodies)
+    write_bytes(argv[1],buf)
+}
+
+// Native leaf functions. C ABI, signed 64-bit arguments and result.
+// No external assembler or platform toolchain is required for emission.
+fn nativeAppend(dst,values) { for v in values { push(dst,v) } }
+fn nativeText(dst,label) {
+    for i in 0..len(label) {push(dst,byte_at(label,i))}
+}
+fn little(dst,n,count) {
+    for i in 0..count {
+        let digit=n%256
+        let octet=digit<0?digit+256:digit
+        push(dst,octet)
+        n=(n-octet)/256
+    }
+}
+fn bigWord(dst,x){
+    push(dst,x/16777216%256)
+    push(dst,x/65536%256)
+    push(dst,x/256%256)
+    push(dst,x%256)
+}
+fn zeros(dst,n){ repeat n {push(dst,0)} }
+fn nativeExpr(dst,ix,params,win,arm,level){
+    let t=nodes[ix]
+    let op=t[0]
+    let label=symbols[t[1]]
+    let reg=9+level
+    assert(level<7,"native expression too deep")
+    if op==3 {
+        assert(!contains(label,"."),"integers only")
+        var value=int(label)*t[2]
+        if arm {
+            assert(value>=0,"AArch64 literal overflow")
+            for i in 0..4 {
+                little(dst,(i==0?3531603968:4068474880)+i*2097152+(value%65536)*32+reg,4)
+                value=value/65536
+            }
+        } else {
+            nativeAppend(dst,[72,184])
+            little(dst,value,8)
+        }
+        return
+    }
+    if op==4 {
+        let p=params[label]
+        assert(p!=null,"unknown native parameter "+label)
+        if arm {little(dst,2852127712+p*65536+reg,4)}
+        else {
+            let ins=win?[[72,137,200],[72,137,208],[76,137,192],[76,137,200]]:[[72,137,248],[72,137,240],[72,137,208],[72,137,200]]
+            nativeAppend(dst,ins[p])
+        }
+        return
+    }
+    if op==12 && label=="-" {
+        nativeExpr(dst,t[2],params,win,arm,level)
+        if arm {little(dst,3405775840+reg*65536+reg,4)}
+        else {nativeAppend(dst,[72,247,216])}
+        return
+    }
+    assert(op==13 && (label=="+" || label=="-" || label=="*"),"native expects + - *")
+    nativeExpr(dst,t[2],params,win,arm,level)
+    if !arm {push(dst,80)}
+    nativeExpr(dst,t[3],params,win,arm,level+1)
+    if arm {
+        let opcode=label=="+"?2332033024:label=="-"?3405774848:2600500224
+        little(dst,opcode+(reg+1)*65536+reg*32+reg,4)
+    } else {
+        nativeAppend(dst,[65,91])
+        if label=="+" {nativeAppend(dst,[76,1,216])}
+        else if label=="-" {nativeAppend(dst,[73,41,195,76,137,216])}
+        else {nativeAppend(dst,[73,15,175,195])}
+    }
+}
+fn section64(dst,name,kind,flags,offset,size,linkIndex,info,align,stride){
+    little(dst,name,4) little(dst,kind,4)
+    for value in [flags,0,offset,size] {little(dst,value,8)}
+    little(dst,linkIndex,4) little(dst,info,4)
+    little(dst,align,8) little(dst,stride,8)
+}
+fn elfObject(body,funcs,arm){
+    let buf=[127,69,76,70,2,1,1]
+    zeros(buf,9)
+    little(buf,1,2) little(buf,arm?183:62,2) little(buf,1,4)
+    zeros(buf,16)
+    let strings=[0]
+    let names=[0]
+    for n in [".text",".symtab",".strtab",".shstrtab",".note.GNU-stack"] {nativeText(names,n) push(names,0)}
+    let table=[]
+    zeros(table,24)
+    for f in funcs {
+        little(table,len(strings),4)
+        nativeText(strings,f.name) push(strings,0)
+        nativeAppend(table,[18,0,1,0])
+        little(table,f.offset,8) little(table,f.size,8)
+    }
+    let syms=64+len(body)
+    let texts=syms+len(table)
+    let labels=texts+len(strings)
+    let headers=(labels+len(names)+7)/8*8
+    little(buf,headers,8) zeros(buf,4)
+    for v in [64,0,0,64,6,4] {little(buf,v,2)}
+    nativeAppend(buf,body) nativeAppend(buf,table)
+    nativeAppend(buf,strings) nativeAppend(buf,names)
+    zeros(buf,headers-len(buf)+64)
+    section64(buf,1,1,6,64,len(body),0,0,16,0)
+    section64(buf,7,2,0,syms,len(table),3,1,8,24)
+    section64(buf,15,3,0,texts,len(strings),0,0,1,0)
+    section64(buf,23,3,0,labels,len(names),0,0,1,0)
+    section64(buf,33,1,0,headers,0,0,0,1,0)
+    return buf
+}
+fn coffObject(body,funcs){
+    let buf=[100,134,1,0]
+    zeros(buf,4) little(buf,60+len(body),4) little(buf,len(funcs),4) zeros(buf,4)
+    nativeText(buf,".text") zeros(buf,11)
+    little(buf,len(body),4) little(buf,60,4) zeros(buf,12) little(buf,1615855648,4)
+    nativeAppend(buf,body)
+    let names=[]
+    for f in funcs {
+        if len(f.name)>8 {
+            zeros(buf,4) little(buf,len(names)+4,4)
+            nativeText(names,f.name) push(names,0)
+        } else {nativeText(buf,f.name) zeros(buf,8-len(f.name))}
+        little(buf,f.offset,4) nativeAppend(buf,[1,0,32,0,2,0])
+    }
+    little(buf,len(names)+4,4) nativeAppend(buf,names)
+    return buf
+}
+fn arHeader(buf,name,size){
+    let length=str(size)
+    nativeText(buf,name+repeat(" ",16-len(name))+"0           0     0     100644  "+length+repeat(" ",10-len(length))+"`\n")
+}
+fn nativeFile(root){
+    let path=argv[1]
+    let win=ends_with(path,".obj") || ends_with(path,".lib")
+    let arm=ends_with(path,".arm64.o") || ends_with(path,".arm64.a")
+    let body=[]
+    let funcs=[]
+    let used={}
+    var cursor=nodes[root][2]
+    while cursor!=0 {
+        let f=nodes[cursor]
+        assert(f[0]==7 && f[4]==0,"native: simple functions only")
+        let name=symbols[f[1]]
+        assert(!used[name],"duplicate export")
+        used[name]=true
+        let params={}
+        var p=f[2]
+        while p!=0 {
+            let key=symbols[nodes[p][1]]
+            assert(len(params)<4 && params[key]==null && nodes[p][2]==0,"native: up to four distinct positional parameters")
+            params[key]=len(params)
+            p=nodes[p][5]
+        }
+        var entry=f[3]
+        if nodes[entry][0]==1 {entry=nodes[entry][2]}
+        assert(entry>0 && nodes[entry][0]==20 && nodes[entry][5]==0,"expected one return")
+        let offset=len(body)
+        nativeExpr(body,nodes[entry][2],params,win,arm,0)
+        if arm {nativeAppend(body,[224,3,9,170,192,3,95,214])}
+        else {push(body,195)}
+        push(funcs,{name:name,offset:offset,size:len(body)-offset})
+        while len(body)%16!=0 {push(body,arm?0:144)}
+        cursor=f[5]
+    }
+    assert(len(funcs)>0,"empty native module")
+    let obj=win?coffObject(body,funcs):elfObject(body,funcs,arm)
+    if ends_with(path,".a") || ends_with(path,".lib") {
+        let buf=[]
+        nativeText(buf,"!<arch>\n")
+        var bytes=4+len(funcs)*4
+        for f in funcs {bytes+=len(f.name)+1}
+        arHeader(buf,"/",bytes)
+        bigWord(buf,len(funcs))
+        for f in funcs {bigWord(buf,68+bytes+bytes%2)}
+        for f in funcs {nativeText(buf,f.name) push(buf,0)}
+        if bytes%2!=0 {push(buf,10)}
+        arHeader(buf,win?"klyx.obj/":"klyx.o/",len(obj))
+        nativeAppend(buf,obj)
+        if len(obj)%2!=0 {push(buf,10)}
+        write_bytes(path,buf)
+    } else {write_bytes(path,obj)}
+}
+
+// Local SSA for straight-line, closed integer functions. A binding maps to
+// its latest version index; no version is mutated. Bail out before editing
+// the body on control flow, unknown inputs, aliases or observable effects.
+fn fixed130(ix, versions, values, depth) {
+    if ix==0 || depth>32 {return null}
+    let term=nodes[ix]
+    let tag=term[0]
+    let key=symbols[term[1]]
+    if tag==3 && !contains(key,".") && len(key)<19 {return int(key)*term[2]}
+    if tag==4 {
+        let version=versions[key]
+        if version==null {return null}
+        return values[version]
+    }
+    if tag!=13 {return null}
+    if key!="+" && key!="-" && key!="*" {return null}
+    let left=fixed130(term[2],versions,values,depth+1)
+    if left==null {return null}
+    let right=fixed130(term[3],versions,values,depth+1)
+    if right==null {return null}
+    if key=="+" {return left+right}
+    if key=="-" {return left-right}
+    return left*right
+}
+fn localSSA130(f) {
+    if f[2]!=0 || f[4]!=0 {return false}
+    let body=nodes[f[3]]
+    if body[0]!=1 {return false}
+    let versions={}
+    let values=[]
+    let mutable={}
+    var cursor=body[2]
+    while cursor!=0 {
+        let inst=nodes[cursor]
+        let tag=inst[0]
+        let name=symbols[inst[1]]
+        if tag==15 && inst[3]<=1 && inst[4]==0 {
+            if versions[name]!=null || name=="true" || name=="false" || name=="null" {return false}
+            let value=fixed130(inst[2],versions,values,0)
+            if value==null {return false}
+            mutable[name]=inst[3]
+            versions[name]=len(values)
+            push(values,value)
+        } else if tag==16 && nodes[inst[2]][0]==4 {
+            let dest=symbols[nodes[inst[2]][1]]
+            if mutable[dest]!=1 {return false}
+            var next=fixed130(inst[3],versions,values,0)
+            if next==null {return false}
+            let prev=values[versions[dest]]
+            if name=="+=" {next=prev+next}
+            else if name=="-=" {next=prev-next}
+            else if name=="*=" {next=prev*next}
+            else if name!="=" {return false}
+            versions[dest]=len(values)
+            push(values,next)
+        } else if tag==20 && inst[5]==0 && len(values)>0 {
+            let answer=fixed130(inst[2],versions,values,0)
+            if answer==null {return false}
+            let out=nodes[inst[2]]
+            out[0]=3
+            out[1]=intern(str(answer))
+            out[2]=1
+            out[3]=0
+            out[4]=0
+            body[2]=cursor
+            return true
+        } else {return false}
+        cursor=inst[5]
+    }
+    return false
+}
+
+// KXB3 keeps source location and sibling links when redirecting an expression.
+fn simplifyIR() {
+    var i=1
+    while i<len(nodes) {
+        let row=nodes[i]
+        if row[0]==7 {localSSA130(row)}
+        if row[0]==14 || row[0]==17 {
+            let test=nodes[row[2]]
+            if test[0]==4 {
+                let name=symbols[test[1]]
+                if name=="true" || name=="false" {
+                    let dest=name=="true"?row[3]:row[4]
+                    if dest!=0 {
+                        let branch=nodes[dest]
+                        var j=0
+                        while j<5 {row[j]=branch[j] j+=1}
+                    }
+                }
+            }
+        }
+        i+=1
+    }
+}
+
+// Executable layout. The x64 backend supplies the exact text length.
+fn setLE(buf,offset,value,width) {
+    for i in 0..width {
+        buf[offset+i]=value%256
+        value=value/256
+    }
+}
+fn executableHeader(win,length) {
+    let buf=[]
+    zeros(buf,512)
+    let raw=((length+511)/512)*512
+    if win {
+        setLE(buf,0,23117,2)
+        setLE(buf,60,128,4)
+        setLE(buf,128,17744,4)
+        setLE(buf,132,34404,2)
+        setLE(buf,134,1,2)
+        setLE(buf,148,240,2)
+        setLE(buf,150,35,2)
+        setLE(buf,152,523,2)
+        setLE(buf,156,raw,4)
+        setLE(buf,168,4096,4)
+        setLE(buf,172,4096,4)
+        setLE(buf,176,5368709120,8)
+        setLE(buf,184,4096,4)
+        setLE(buf,188,512,4)
+        setLE(buf,192,6,2)
+        setLE(buf,200,6,2)
+        setLE(buf,208,4096+((length+4095)/4096)*4096,4)
+        setLE(buf,212,512,4)
+        setLE(buf,220,3,2)
+        setLE(buf,222,256,2)
+        setLE(buf,224,1048576,8)
+        setLE(buf,232,4096,8)
+        setLE(buf,240,1048576,8)
+        setLE(buf,248,4096,8)
+        setLE(buf,260,16,4)
+        for i in 0..5 {buf[392+i]=byte_at(".text",i)}
+        setLE(buf,400,length,4)
+        setLE(buf,404,4096,4)
+        setLE(buf,408,raw,4)
+        setLE(buf,412,512,4)
+        setLE(buf,428,1610612768,4)
+        if argv[1]=="PEIO" {
+            let section=4096+((length+4095)/4096)*4096
+            setLE(buf,134,2,2)
+            setLE(buf,160,512,4)
+            setLE(buf,208,section+4096,4)
+            setLE(buf,272,section,4)
+            setLE(buf,276,40,4)
+            setLE(buf,360,section+80,4)
+            setLE(buf,364,40,4)
+            for i in 0..6 {buf[432+i]=byte_at(".idata",i)}
+            setLE(buf,440,512,4)
+            setLE(buf,444,section,4)
+            setLE(buf,448,512,4)
+            setLE(buf,452,512+raw,4)
+            setLE(buf,468,3221225536,4)
+        }
+    } else {
+        setLE(buf,0,1179403647,4)
+        setLE(buf,4,65794,4)
+        setLE(buf,16,2,2)
+        setLE(buf,18,62,2)
+        setLE(buf,20,1,4)
+        setLE(buf,24,4194816,8)
+        setLE(buf,32,64,8)
+        setLE(buf,52,64,2)
+        setLE(buf,54,56,2)
+        setLE(buf,56,2,2)
+        setLE(buf,64,1,4)
+        setLE(buf,68,5,4)
+        setLE(buf,80,4194304,8)
+        setLE(buf,88,4194304,8)
+        setLE(buf,96,512+raw,8)
+        setLE(buf,104,512+raw,8)
+        setLE(buf,112,4096,8)
+        setLE(buf,120,1685382481,4)
+        setLE(buf,124,6,4)
+        setLE(buf,168,16,8)
+    }
+    write_bytes(argv[1],buf)
+}
+
+fn main() {
+    if len(argv)==3 {executableHeader(argv[1]!="ELF",int(argv[2])) return 0}
+
+    if at(0)==239 && at(1)==187 && at(2)==191 { pos=3 }
+    scan()
+    let root=block(true)
+    if ends_with(argv[1],".o") || ends_with(argv[1],".obj") || ends_with(argv[1],".a") || ends_with(argv[1],".lib") {nativeFile(root) return 0}
+    if ends_with(argv[1],".wasm") { wasm(root) return 0 }
+    if argv[1]=="<optimized>" {simplifyIR()}
+    word(len(symbols)-1)
+    word(len(nodes)-1)
+    word(root)
+    var i=1
+    while i<len(symbols) {
+        push(output,symbols[i])
+        push(output,0)
+        i+=1
+    }
+    // The first, empty record is the null reference and occupies zero bytes.
+    write_bytes(argv[1],output,nodes)
+}

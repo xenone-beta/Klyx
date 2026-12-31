@@ -1,0 +1,7 @@
+async fn calculate(x:int)->int {
+    await delay(5)
+    return x*x
+}
+let answer:int = await calculate(9)
+assert(answer == 81)
+print(answer)

@@ -1,0 +1,12 @@
+fn square(x:int)->int {return x*x}
+let data=[1,2,3,4]
+let job=spawnMap(square,data)
+data[0]=10
+let other=spawnMap(square,[9,8])
+let result=await job
+assert(result[0]==1 && result[3]==16)
+assert((await other)[0]==81)
+let chain=then(delay(15),fn(ok){return 41})
+let last=then(chain,fn(x){return x+1})
+onComplete(last,fn(t){assert((await t)==42) print("done")})
+print("scheduled")

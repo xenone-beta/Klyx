@@ -1,0 +1,12 @@
+/* Klyx Core • no runtime dependencies on Python */
+const COUNT = 10
+fn square(x: int) => x * x
+fn main() {
+    var total: i64 = 0
+    for i in 0..COUNT {
+        total += square(i)
+    }
+    repeat 3 { total++ }
+    if total == 288 { print("Klyx Core", total) }
+    else { print("bad result") }
+}

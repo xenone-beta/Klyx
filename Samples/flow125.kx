@@ -1,0 +1,14 @@
+let msg="Привет"
+repeat 2 {print(msg)}
+var i=0
+while i<10 {
+ i+=1
+ if i==3 {continue}
+ if i==6 {break}
+ print(i)
+}
+for n in 0..5 {
+ if n==2 {continue}
+ if n==4 {break}
+ print(n)
+}

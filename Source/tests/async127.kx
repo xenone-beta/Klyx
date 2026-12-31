@@ -1,0 +1,8 @@
+let slow = delay(1200)
+let fast = delay(50)
+print("Оба таймера запущены")
+await fast
+print("Короткий таймер завершён")
+print("Длинный таймер уже готов?", ready(slow))
+await slow
+print("Готово")

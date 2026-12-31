@@ -1,0 +1,42 @@
+import std.game
+import std.graphics
+import std.math
+import std.physics
+import std.memory
+import std.binary
+import std.input
+import std.audio
+let app=Game("Klyx test",320,180)
+let p=Player(1.5,1.5)
+physics.map(["11111","10001","10101","11111"])
+assert(physics.raycast(p.x,p.y,0).distance==2.5)
+assert(!physics.blocked(p.x,p.y))
+p.forward(10)
+assert(p.x>3.7 && p.x<3.82)
+p.strafe(10)
+assert(p.y>2.7 && p.y<2.82)
+let matrix=math.mat4(1,0,0,2, 0,1,0,4, 0,0,1,6, 0,0,0,1)
+assert(math.transform4(math.mul4(matrix,math.mat4()),math.vec3(1,2,3)).z==9)
+let u=math.vec2(3,4)
+assert(math.length(u)==5)
+assert(math.transform([1,0,0,1,2,3],u).x==5)
+assert(math.cross(math.vec3(1,0,0),math.vec3(0,1,0)).z==1)
+let buf=memory.alloc(256)
+buf.u8(0,255)
+buf.u16(1,60000)
+buf.f32(8,1.25)
+buf.i32(15,-346)
+assert(buf.u16(1)==60000 && buf.u8(0)==255 && buf.f32(8)==1.25 && buf.i32(15)==-346)
+assert((buf.u32(253) or 999)==999)
+let sound=audio.pcm(buf)
+audio.at(sound,p,1,2)
+let tile=graphics.texture(16,16)
+graphics.target(tile)
+graphics.clear("#555555")
+graphics.rect(0,0,4,4,"#ff0000")
+assert(graphics.sample(0,0)==16711680)
+graphics.wall(1,tile)
+graphics.target(0)
+app.onUpdate(fn(dt){assert(dt>=0) p.rotate(dt)})
+app.onDraw(fn(){graphics.renderWorld(p) graphics.text("GAME TEST",15,15,"#ffffff",2)})
+app.run()

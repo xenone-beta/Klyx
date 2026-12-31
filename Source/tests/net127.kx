@@ -1,0 +1,11 @@
+let job = httpGetAsync("https://klyx-kpm-xn16.vercel.app/catalog.json")
+let timer = delay(50)
+print("Загрузка каталога...")
+await timer
+let data = await job
+print("HTTP",status(job))
+if status(job) == 200 {
+    print(data)
+} else {
+    print("Каталог недоступен")
+}

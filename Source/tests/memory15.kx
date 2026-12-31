@@ -1,0 +1,26 @@
+import std.memory
+let a=[2,4,6]
+let alias=a
+freeze(a)
+assert(isFrozen(alias))
+assert((alias.add(8) or false)==false)
+fn mutate(){alias[1]=99 return true}
+assert((mutate() or false)==false)
+assert(a[1]==4)
+let b=memory.alloc(8)
+b.u32(4,42)
+assert((b.u32(5) or -1)==-1)
+freeze(b)
+assert((b.u32(4,7) or false)==false)
+assert(b.u32(4)==42)
+let tmp=memory.alloc(4)
+tmp.free()
+assert((tmp.u8(0) or -1)==-1)
+let dict={n:5}
+freeze(dict)
+fn update(){dict.n=10 return true}
+assert((update() or false)==false)
+assert(dict.n==5)
+assert([1,2,3,4,5,6].sum()==21)
+assert([1,2,3,4,5,0.5].sum()==15.5)
+print("memory OK")

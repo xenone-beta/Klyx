@@ -1,0 +1,6 @@
+fn first<T,U>(left:T,right:U)->T => left
+strict fn triple(n:int)->int => n*3
+let result:int = first(triple(14),"Klyx")
+print(result)
+// Раскомментируйте строку и нажмите F6
+// let invalid:int = "hello"

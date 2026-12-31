@@ -1,0 +1,41 @@
+import std
+class User {
+    name: str
+    age: int
+    init(name, age) {
+        self.name = name
+        self.age = age
+    }
+    fn hello() { return "Привет, {self.name}!" }
+}
+let user = User("Xenone", 20)
+assert(user.hello()=="Привет, Xenone!")
+var health = 100
+var changes = 0
+watch health { changes++ }
+health -= 20
+assert(changes==1)
+computed tax = health*2
+assert(tax==160)
+health=10
+assert(tax==20)
+var i=0
+retry 3 delay 1ms { i++ assert(i==3) }
+let xs=[1,2,3]
+xs.add(4)
+xs.remove(1)
+assert(xs.length==3)
+let result = xs |> filter(n => n>2) |> map(n => n*n) |> sum()
+assert(result==25)
+let data=json.parse(try read("no-such-config.json") ?? "{}")
+data.name=user.name
+assert(data.name=="Xenone")
+fn fib(n:int)->int {
+    if n<2 => return n
+    else => return fib(n-1)+fib(n-2)
+}
+assert(fib(12)==144)
+fn greet() { print(user.hello()) }
+greet()
+after 20ms { print("Timer OK") }
+print("Klyx 3 tests OK")

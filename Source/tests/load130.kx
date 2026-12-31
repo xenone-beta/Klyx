@@ -1,0 +1,6 @@
+fn accumulate(n:int)->int {
+    var r=0
+    for i in 0..n { r += (i*7)%97 }
+    return r
+}
+print(accumulate(500000))

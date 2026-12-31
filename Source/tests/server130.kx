@@ -1,0 +1,6 @@
+fn handle(path) {
+    if path == "/" { return "Klyx 1.4.0" }
+    if path == "/status" { return {ok:true,version:"1.4.0"} }
+    return null
+}
+serveLocal(8787,handle,0)

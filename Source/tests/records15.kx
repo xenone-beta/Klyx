@@ -1,0 +1,13 @@
+struct Pair<T,U> {
+    left:T
+    right:U
+    fn describe() => str(self.left)+" / "+str(self.right)
+}
+struct Span<T> { low:T, high:T }
+let example=Pair("Klyx", 15)
+let limits=Span(2,8)
+assert(isFrozen(limits))
+assert(example.describe()=="Klyx / 15")
+fn overwrite(){limits.low=100 return true}
+assert((overwrite() or false)==false)
+print(example.describe())
