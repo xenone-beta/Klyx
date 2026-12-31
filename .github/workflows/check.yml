@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libcurl4-openssl-dev llvm-18-dev binutils-mingw-w64-x86-64
       - run: make bootstrap
+      - run: node tests/playground140.js
       - run: bash tests/release.sh
         env:
           ASAN_OPTIONS: detect_leaks=0
@@ -45,3 +46,21 @@ jobs:
             & $kx run --native "Samples/$sample.kx"
             if ($LASTEXITCODE) { throw "Failed $sample" }
           }
+      - name: Verify published ZIP and run the packaged Windows compiler
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $root = "dist/1.4.0"
+          $zip = "Klyx-1.4.0-Windows-x64.zip"
+          $hash = (Get-FileHash "$root/$zip" -Algorithm SHA256).Hash.ToLower()
+          if (!(Get-Content "$root/SHA256SUMS").Contains("$hash  $zip")) { throw "Archive checksum" }
+          Expand-Archive "$root/$zip" "Klyx Test"
+          Set-Location "Klyx Test"
+          .\klyx.exe doctor
+          if ($LASTEXITCODE) { throw "Packaged compiler failed" }
+          foreach ($sample in 'features140','syntax140','contracts140','monitor140') {
+            & ".\build\$sample.exe"
+            if ($LASTEXITCODE) { throw "Prebuilt $sample failed" }
+          }
+          .\klyx.exe run --native Samples\features140.kx
+          if ($LASTEXITCODE) { throw "Packaged native run failed" }

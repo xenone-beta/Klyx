@@ -1,0 +1,16 @@
+const fs=require('node:fs'),cp=require('node:child_process')
+process.chdir(__dirname+'/../..')
+const repo='https://github.com/xenone-beta/Klyx/'
+const body=cp.execFileSync('pandoc',['-f','gfm','-t','html5','--no-highlight','README.md'],{encoding:'utf8'})
+const template=fs.readFileSync('docs/index.html','utf8')
+const marker='<section id="playground">'
+if(!template.includes(marker))throw Error('Missing playground')
+const index=template.slice(0,template.indexOf('<article>')+9)+body+template.slice(template.indexOf(marker))
+const html=index.replaceAll('href="README.en.md"','href="'+repo+'blob/main/README.en.md"')
+ .replaceAll('href="Samples"','href="'+repo+'tree/main/Samples"')
+ .replaceAll('href="LICENSE"','href="'+repo+'blob/main/LICENSE"')
+ .replaceAll('href="dist/','href="'+repo+'blob/main/dist/')
+ .replace('href="https://xenone-beta.github.io/Klyx/"','href="#playground"')
+ .replace('<header><b>K</b><strong>Klyx</strong>', '<header><b>K</b><strong>Klyx</strong><a style="color:white" href="'+repo+'">GitHub ↗</a>')
+ .replace('<p><a href="https://github.com/xenone-beta/Klyx/raw/', '<p style="font-weight:650"><a href="https://github.com/xenone-beta/Klyx/raw/')
+fs.writeFileSync('docs/index.html',html)
