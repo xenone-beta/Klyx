@@ -1,0 +1,47 @@
+name: Compiler checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Source
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libcurl4-openssl-dev llvm-18-dev binutils-mingw-w64-x86-64
+      - run: make bootstrap
+      - run: bash tests/release.sh
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+      - run: make win && bash Studio/build.sh
+        env:
+          LLVM_VERSION: 18
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-x64
+          path: |
+            Source/out/klyx.exe
+            Source/KlyxStudio.exe
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows-x64
+          path: binaries
+      - shell: pwsh
+        run: |
+          $kx = (Get-ChildItem binaries -Recurse -Filter klyx.exe | Select-Object -First 1).FullName
+          if (!$kx) { throw "Compiler missing" }
+          & $kx doctor
+          if ($LASTEXITCODE) { throw "Doctor failed" }
+          foreach ($sample in 'features140','syntax140','contracts140','monitor140','workers130') {
+            & $kx run --native "Samples/$sample.kx"
+            if ($LASTEXITCODE) { throw "Failed $sample" }
+          }
