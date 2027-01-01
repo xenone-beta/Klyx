@@ -5,7 +5,14 @@ out/klyx: src/*
 win:
 	bash tools/win.sh
 bootstrap: out/klyx
-	node compiler/bootstrap.js
+	rm -f out/stage1.kxb
+	out/klyx self compiler/kxc.kx -o out/stage1.kxb
+	out/klyx run out/stage1.kxb -- compiler/kxc.kx out/stage2.kxb
+	out/klyx run out/stage2.kxb -- compiler/kxc.kx out/stage3.kxb
+	cmp out/stage1.kxb out/stage2.kxb
+	cmp out/stage2.kxb out/stage3.kxb
+	out/klyx run compiler/seed.kx -- out/stage3.kxb out/seed.h
+	mv out/seed.h src/seed.h
 	$(MAKE) out/klyx
 
 templates:

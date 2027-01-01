@@ -1,0 +1,46 @@
+#!/bin/bash
+set -euo pipefail
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+kx=out/klyx
+"$kx" doctor
+"$kx" check tests/window.kx
+for t in basic types14 tasks16 memory15 work io14 async15; do
+ "$kx" run --vm --no-jit tests/$t.kx
+done
+"$kx" build --native --target linux-arm64 tests/arm150.kx -o "$d/arm"
+"$kx" native tests/arith.kx -o "$d/math.arm64.o"
+"$kx" native tests/arith.kx -o "$d/math.arm64.obj"
+readelf -h "$d/arm" |grep AArch64
+readelf -h "$d/math.arm64.o" |grep AArch64
+test "$(od -An -tx1 -N2 "$d/math.arm64.obj"|tr -d ' ')" = 64aa
+echo 'print([1,2])' >"$d/bad.kx"
+if "$kx" build --native --target linux-arm64 "$d/bad.kx" -o "$d/bad"; then exit 1;fi
+test ! -e "$d/bad"
+if [[ $(uname -m) == aarch64 ]];then
+ "$kx" build --vm --target linux-arm64 tests/tasks16.kx -o "$d/vm"
+ "$d/vm" |grep done
+ cat >"$d/want" <<'OUT'
+Привет, ARM64!
+45
+3628800
+36
+-8
+-3
+0
+-9223372036854775808
+OUT
+ timeout 10 "$d/arm" >"$d/got"
+ diff -u "$d/want" "$d/got"
+ echo 'extern long score(long,long,long,long),subtract(long,long),aVeryLongFunction(long),answer(void);
+ int main(){return !(score(3,5,7,9)==-117 && subtract(1,4)==-3 && aVeryLongFunction(2)==-2469134 && answer()==42);}' >"$d/test.c"
+ gcc "$d/test.c" "$d/math.arm64.o" -o "$d/test"
+ "$d/test"
+ for expression in '4/0' '(-9223372036854775807-1)/(-1)';do
+  echo "print($expression)" >"$d/div.kx"
+  "$kx" build --native --target linux-arm64 "$d/div.kx" -o "$d/div"
+  rc=0; "$d/div" || rc=$?
+  test "$rc" = 70
+  rm "$d/div"
+ done
+fi

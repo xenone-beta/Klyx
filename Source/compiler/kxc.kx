@@ -464,6 +464,35 @@ fn generics15(){
         need(">")
         return param
 }
+fn widgetCall(win,label,params){
+    let method=emit(9,intern(label),win,0,0)
+    return emit(27,0,emit(11,0,method,params,0),0,0)
+}
+fn widgetList(win){
+    need("{")
+    let chain=[0,0]
+    while !take("}") {
+        if take(";") {continue}
+        if take("Column") {link(chain,widgetList(win)) continue}
+        let label=symbols[name()]
+        if label=="background" {
+            need("=")
+            link(chain,widgetCall(win,label,expression(1)))
+            continue
+        }
+        need("(")
+        let params=sequenceOf(")",0)
+        if label=="Button" {
+            if params==0 || nodes[params][5]!=0 {problem("Button(label)")}
+            need("{") need("onClick") need("=>")
+            let body=is("{")?block(false):statement()
+            need("}")
+            nodes[params][5]=emit(7,0,0,body,0)
+        } else if label!="Text" && label!="Input" && label!="Editor" {problem("unknown widget")}
+        link(chain,widgetCall(win,lower(label),params))
+    }
+    return emit(1,0,chain[0],0,0)
+}
 fn statement() {
     if take("strict") {need("fn") return contractFn(name(),0)}
     if take("defer") { return emit(34,0,block(false),0,0) }
@@ -661,6 +690,18 @@ fn statement() {
         return emit(23,name(),body,block(false),0)
     }
     let target=expression(1)
+    if nodes[target][0]==11 && nodes[nodes[target][2]][0]==4 && is("{") {
+        let widget=symbols[nodes[nodes[target][2]][1]]
+        if widget=="Window" || widget=="App" {
+            let key=intern("$window")
+            let win=emit(4,key,0,0,0)
+            let def=emit(15,key,target,0,0)
+            let children=widgetList(win)
+            nodes[def][5]=children
+            nodes[children][5]=widgetCall(win,"show",0)
+            return emit(1,0,def,0,0)
+        }
+    }
     if take(":=") {
         if nodes[target][0]!=4 { problem("name required") }
         return emit(15,nodes[target][1],expression(1),1,0)
@@ -936,8 +977,8 @@ fn elfObject(body,funcs,arm){
     section64(buf,33,1,0,headers,0,0,0,1,0)
     return buf
 }
-fn coffObject(body,funcs){
-    let buf=[100,134,1,0]
+fn coffObject(body,funcs,arm){
+    let buf=arm?[100,170,1,0]:[100,134,1,0]
     zeros(buf,4) little(buf,60+len(body),4) little(buf,len(funcs),4) zeros(buf,4)
     nativeText(buf,".text") zeros(buf,11)
     little(buf,len(body),4) little(buf,60,4) zeros(buf,12) little(buf,1615855648,4)
@@ -960,7 +1001,7 @@ fn arHeader(buf,name,size){
 fn nativeFile(root){
     let path=argv[1]
     let win=ends_with(path,".obj") || ends_with(path,".lib")
-    let arm=ends_with(path,".arm64.o") || ends_with(path,".arm64.a")
+    let arm=ends_with(path,".arm64.obj") || ends_with(path,".arm64.lib") || ends_with(path,".arm64.o") || ends_with(path,".arm64.a")
     let body=[]
     let funcs=[]
     let used={}
@@ -991,7 +1032,7 @@ fn nativeFile(root){
         cursor=f[5]
     }
     assert(len(funcs)>0,"empty native module")
-    let obj=win?coffObject(body,funcs):elfObject(body,funcs,arm)
+    let obj=win?coffObject(body,funcs,arm):elfObject(body,funcs,arm)
     if ends_with(path,".a") || ends_with(path,".lib") {
         let buf=[]
         nativeText(buf,"!<arch>\n")
@@ -1189,12 +1230,252 @@ fn executableHeader(win,length) {
     write_bytes(argv[1],buf)
 }
 
+// Linux ARM64 static ELF. Code offsets are bytes, branch displacements are words.
+// x0 = value, x1 = left operand, x29 = frame. SP is always 16-byte aligned.
+fn ins64(b,w){little(b,w,4)}
+fn patch64(b,p,to,op){
+    let delta=(to-p)/4
+    assert(delta>=-33554432 && delta<33554432,"branch out of range")
+    setLE(b,p,op+(delta<0?delta+67108864:delta),4)
+}
+fn holeArm(b){let p=len(b) ins64(b,0) return p}
+fn jumpArm(b,to){patch64(b,holeArm(b),to,335544320)}
+fn armConst(b,n){
+    for j in 0..4 {
+        let v=n%65536
+        let part=v<0?v+65536:v
+        if j==0 || part!=0 {ins64(b,(j==0?3531603968:4068474880)+2097152*j+32*part)}
+        n=(n-part)/65536
+    }
+}
+fn armMath(b,k){
+    if k=="+" || k=="+=" || k=="++" {ins64(b,2332033056) return}
+    if k=="-" || k=="-=" || k=="--" {ins64(b,3405774880) return}
+    if k=="*" || k=="*=" {ins64(b,2600500256) return}
+    if k=="/" || k=="%" || k=="/=" || k=="%=" {
+        // CBNZ skips the exit(70) path. Reject INT_MIN / -1 as well.
+        ins64(b,3036676224)
+        ins64(b,3531606208) ins64(b,3531606952) ins64(b,3556769793)
+        ins64(b,2969568287)
+        ins64(b,1409286369)
+        ins64(b,3538944002)
+        ins64(b,3942776895)
+        ins64(b,1409286273)
+        ins64(b,3531606208) ins64(b,3531606952) ins64(b,3556769793)
+        ins64(b,2596277282)
+        ins64(b,(k=="%" || k=="%=")?2600502336:2852258784)
+        return
+    }
+    let cc={"==":0,"!=":1,"<":11,"<=":13,">":12,">=":10}
+    assert(cc[k]!=null,"ARM64 operator "+k)
+    ins64(b,3942645823)
+    let c=cc[k]
+    ins64(b,2594113504+(c%2==0?c+1:c-1)*4096)
+}
+fn armExpr(s,i){
+    let b=s.buf
+    let x=nodes[i]
+    let k=symbols[x[1]]
+    if x[0]==3 {
+        assert(!contains(k,"."),"ARM64 requires integer literals")
+        armConst(b,int(k)*x[2])
+    } else if x[0]==4 {
+        assert(s.slots[k]!=null,"unknown ARM64 local "+k)
+        ins64(b,4181722016+s.slots[k]*1024)
+    } else if x[0]==12 && k=="-" {
+        armExpr(s,x[2]) ins64(b,3405775840)
+    } else if x[0]==13 {
+        armExpr(s,x[2]) ins64(b,4162785248)
+        armExpr(s,x[3]) ins64(b,4165011425)
+        armMath(b,k)
+    } else if x[0]==11 && nodes[x[2]][0]==4 {
+        let target=symbols[nodes[x[2]][1]]
+        assert(s.functions[target]!=null,"unknown ARM64 function "+target)
+        var a=x[3]
+        var n=0
+        while a!=0 {
+            assert(n<8,"eight arguments maximum")
+            armExpr(s,a) ins64(b,4162785248)
+            n+=1 a=nodes[a][5]
+        }
+        assert(n==s.functions[target],"wrong arity "+target)
+        while n>0 {n-=1 ins64(b,4165011424+n)}
+        push(s.calls,[holeArm(b),target])
+    } else {assert(false,"ARM64: expected integer expression")}
+}
+// Convert magnitude with unsigned division so INT64_MIN prints correctly.
+fn armPrint(b){
+    ins64(b,3506471935) // sub sp,sp,32
+    ins64(b,2432730081) // add x1,sp,32
+    ins64(b,3531604291) // mov x3,10
+    ins64(b,941620259) // strb w3,[x1,#-1]!
+    ins64(b,2852127718)
+    ins64(b,4043309087)
+    ins64(b,3665843200) // cneg x0,x0,mi
+    ins64(b,2596472836) // udiv x4,x0,x3
+    ins64(b,2600697989) // msub x5,x4,x3,x0
+    ins64(b,2432745637)
+    ins64(b,941620261)
+    ins64(b,2852389856)
+    ins64(b,3053453152) // cbnz x0,-20
+    ins64(b,4043309279)
+    ins64(b,1409286245) // b.pl +12
+    ins64(b,3531605413)
+    ins64(b,941620261)
+    ins64(b,2432730082)
+    ins64(b,3405840450)
+    ins64(b,3531604000) ins64(b,3531606024) ins64(b,3556769793)
+    ins64(b,2432730111)
+}
+fn armString(b,text){
+    assert(len(text)<65535,"ARM64 string too long")
+    ins64(b,3531604000)
+    ins64(b,268435617) // adr x1, .+20
+    ins64(b,3531603970+(len(text)+1)*32)
+    ins64(b,3531606024) ins64(b,3556769793)
+    let skip=holeArm(b)
+    nativeText(b,text) push(b,10)
+    while len(b)%4!=0 {push(b,0)}
+    patch64(b,skip,len(b),335544320)
+}
+fn armSlot(s,k,mutable){
+    assert(s.slots[k]==null && len(s.slots)<128,"duplicate local or frame too large")
+    s.slots[k]=len(s.slots)
+    s.vars[k]=mutable
+}
+fn armEnd(b){
+    ins64(b,2433745919) ins64(b,2831252477) ins64(b,3596551104)
+}
+fn armBlock(s,index,depth){
+    let b=s.buf
+    var i=index
+    while i!=0 {
+        let t=nodes[i]
+        let k=symbols[t[1]]
+        if t[0]==1 {armBlock(s,t[2],depth+1)}
+        else if t[0]==15 {
+            assert(depth<=1 && t[3]<=1,"ARM64 local must be at function scope")
+            armHint(t[4])
+            armExpr(s,t[2]) armSlot(s,k,t[3])
+            ins64(b,4177527712+s.slots[k]*1024)
+        } else if t[0]==16 {
+            let item=nodes[t[2]]
+            let key=symbols[item[1]]
+            assert(item[0]==4 && s.vars[key]==1,"expected mutable variable")
+            if k!="=" {armExpr(s,t[2]) ins64(b,4162785248)}
+            armExpr(s,t[3])
+            if k!="=" {ins64(b,4165011425) armMath(b,k)}
+            ins64(b,4177527712+s.slots[key]*1024)
+        } else if t[0]==17 || t[0]==19 {
+            let again=len(b)
+            armExpr(s,t[2])
+            ins64(b,3036676160)
+            let skip=holeArm(b)
+            armBlock(s,t[3],depth+1)
+            if t[0]==19 {jumpArm(b,again)}
+            let done=holeArm(b)
+            patch64(b,skip,len(b),335544320)
+            if t[4]!=0 {armBlock(s,t[4],depth+1)}
+            patch64(b,done,len(b),335544320)
+        } else if t[0]==20 {
+            if t[2]!=0 {armExpr(s,t[2])} else {armConst(b,0)}
+            armEnd(b)
+        } else if t[0]==27 {
+            let expr=nodes[t[2]]
+            if expr[0]==11 && nodes[expr[2]][0]==4 && symbols[nodes[expr[2]][1]]=="print" {
+                assert(expr[3]!=0 && nodes[expr[3]][5]==0,"print takes one argument")
+                let arg=nodes[expr[3]]
+                if arg[0]==2 {armString(b,symbols[arg[1]])}
+                else {armExpr(s,expr[3]) armPrint(b)}
+            } else {armExpr(s,t[2])}
+        } else if t[0]!=7 || depth!=0 {assert(false,"unsupported ARM64 statement")}
+        i=t[5]
+    }
+}
+fn armHint(i){
+    if i!=0 {assert(symbols[nodes[i][1]]=="int","ARM64 expects int")}
+}
+fn armFrame(s){
+    s.slots={} s.vars={}
+    ins64(s.buf,2847898621) ins64(s.buf,3507487743) ins64(s.buf,2432697341)
+}
+fn armProgram(root){
+    let b=[]
+    let s={buf:b,functions:{},labels:{},calls:[],slots:{},vars:{}}
+    let first=nodes[root][2]
+    var i=first
+    while i!=0 {
+        let f=nodes[i]
+        if f[0]==7 {
+            let k=symbols[f[1]]
+            assert(s.functions[k]==null && k!="print","duplicate ARM64 function")
+            if f[4]!=0 {
+                let spec=nodes[f[4]]
+                assert(symbols[spec[1]]=="typed","ARM64 requires plain functions")
+                armHint(spec[3])
+            }
+            var p=f[2]
+            var n=0
+            while p!=0 {
+                assert(nodes[p][2]==0 && n<8,"expected up to eight positional arguments")
+                armHint(nodes[p][4])
+                n+=1 p=nodes[p][5]
+            }
+            s.functions[k]=n
+        }
+        i=f[5]
+    }
+    ins64(b,2483027971) ins64(b,3531606952) ins64(b,3556769793)
+    armFrame(s)
+    armBlock(s,first,0)
+    if s.functions["main"]!=null {
+        assert(s.functions["main"]==0,"main takes no arguments")
+        push(s.calls,[holeArm(b),"main"])
+    } else {armConst(b,0)}
+    armEnd(b)
+    i=first
+    while i!=0 {
+        let f=nodes[i]
+        if f[0]==7 {
+            let k=symbols[f[1]]
+            s.labels[k]=len(b)
+            armFrame(s)
+            var p=f[2]
+            var j=0
+            while p!=0 {
+                let name=symbols[nodes[p][1]]
+                armSlot(s,name,0)
+                ins64(b,4177527712+j*1025)
+                j+=1 p=nodes[p][5]
+            }
+            armBlock(s,f[3],0)
+            armConst(b,0) armEnd(b)
+        }
+        i=f[5]
+    }
+    for pair in s.calls {patch64(b,pair[0],s.labels[pair[1]],2483027968)}
+    let elf=[127,69,76,70,2,1,1]
+    zeros(elf,9)
+    little(elf,2,2) little(elf,183,2) little(elf,1,4)
+    little(elf,4194480,8) little(elf,64,8) zeros(elf,12)
+    little(elf,64,2) little(elf,56,2) little(elf,2,2) zeros(elf,6)
+    little(elf,1,4) little(elf,5,4) zeros(elf,8)
+    repeat 2 {little(elf,4194304,8)}
+    repeat 2 {little(elf,len(b)+176,8)}
+    little(elf,65536,8)
+    little(elf,1685382481,4) little(elf,6,4) zeros(elf,40) little(elf,16,8)
+    assert(len(elf)==176)
+    nativeAppend(elf,b)
+    write_bytes(argv[1],elf)
+}
+
 fn main() {
     if len(argv)==3 {executableHeader(argv[1]!="ELF",int(argv[2])) return 0}
 
     if at(0)==239 && at(1)==187 && at(2)==191 { pos=3 }
     scan()
     let root=block(true)
+    if argv[1]=="<linux-arm64>" || ends_with(argv[1],".arm64.elf") {armProgram(root) return 0}
     if ends_with(argv[1],".o") || ends_with(argv[1],".obj") || ends_with(argv[1],".a") || ends_with(argv[1],".lib") {nativeFile(root) return 0}
     if ends_with(argv[1],".wasm") { wasm(root) return 0 }
     if argv[1]=="<optimized>" {simplifyIR()}

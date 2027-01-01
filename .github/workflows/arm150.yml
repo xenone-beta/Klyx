@@ -1,0 +1,35 @@
+name: Klyx ARM64 and bootstrap
+on:
+  push:
+    paths: ['Source/**', '.github/workflows/arm150.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: Source
+    steps:
+      - uses: actions/checkout@v4
+      - run: make bootstrap
+      - run: git diff --exit-code --stat src/seed.h
+      - run: bash -x tests/arm150.sh
+      - run: |
+          mkdir -p out/release
+          cp out/klyx out/release/
+          cp ../LICENSE out/release/
+          cp compiler/kxc.kx tests/arm150.kx out/release/
+          cd out/release
+          sha256sum klyx >SHA256SUMS
+          tar czf ../Klyx-dev-$(uname -m).tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Klyx-dev-${{ runner.arch }}
+          path: Source/out/Klyx-dev-*.tar.gz

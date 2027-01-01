@@ -2,7 +2,7 @@
 // r8 = cursor, r9 = accumulator, rcx = exclusive end, rax = expression.
 // No external calls. Any unsupported tree falls back before the first iteration.
 static int nojit;
-#if defined(__x86_64__)
+#if defined(__x86_64__) || defined(__aarch64__)
 #ifdef KWIN
 extern H VirtualAlloc(H,size_t,unsigned,unsigned);
 extern int VirtualProtect(H,size_t,unsigned,unsigned*),VirtualFree(H,size_t,unsigned),FlushInstructionCache(H,H,size_t);
@@ -100,6 +100,9 @@ static int kernelExpr(Kernel*g,int x,int param,int arg,int d){
  return !g->bad;
 }
 static void*publishCode(Kernel*g){
+#ifndef __x86_64__
+ fail("Cannot execute an x64 kernel on this CPU");
+#endif
  size_t n=g->len;
 #ifdef KWIN
  H p=VirtualAlloc(0,n,0x3000,4);if(!p)return 0;

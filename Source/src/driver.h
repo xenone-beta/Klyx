@@ -1,5 +1,12 @@
 #include "optimize.h"
-#define VERSION "1.4.0"
+#define VERSION "1.5.0-dev"
+#ifdef __aarch64__
+#define HOST150 "arm64"
+#define ARM150 1
+#else
+#define HOST150 "x64"
+#define ARM150 0
+#endif
 #include "package.h"
 #include "seed.h"
 static void run(void){
@@ -30,6 +37,7 @@ static void compileSelf(S path,S wasm){
  memset(globalSlots,0,(ns+1)*sizeof(int));globalDirty=1;
  memset(hashes,0,sizeof hashes);memset(sym+1,0,ns*sizeof(S));
  nc=ns=active=root=globals=nv=local=calls=evaldepth=flow=0;ret=nil;
+ if(wasm&&eq(wasm,"<linux-arm64>"))return;
  if(wasm){if(!make(wasm,captured.p,captured.n))fail("Use a new .wasm path");puts(ends(wasm,".wasm")?"WebAssembly OK":"Native object OK");return;}
  untrack(captured.p);sweep();tracking=0;
  unpack(captured.p,captured.n);free(captured.p);captured=(Buffer){0};
@@ -77,7 +85,7 @@ static int driver(int argc,S*argv){
  if(eq(cmd,"repl")){repl();return 0;}
  if(eq(cmd,"eval")&&argc==3){stdinSource=argv[2];root=loadfile("eval.kx");run();return 0;}
  if(eq(cmd,"doctor")){
-  puts("Klyx " VERSION " | x64 | KXB3 | standalone");puts(self);
+  puts("Klyx " VERSION " | " HOST150 " | KXB3 | standalone");puts(self);
   stdinSource="fn test(n)=>match n { 1=>42, _=>0 } assert(test(1)==42) let m={} for i in 0..512 {m[str(i)]=i} assert(len(m)==512) print(platform())";
   root=loadfile("doctor.kx");run();puts("Compiler, calls, match and dictionary OK");return 0;
  }
@@ -102,16 +110,16 @@ static int driver(int argc,S*argv){
  if(eq(cmd,"new")){if(argc<3)fail("klyx new MyApp");newproject(argv[2],argc>3?argv[3]:0);return 0;}
  int test=eq(cmd,"test"),check=eq(cmd,"check"),compile=eq(cmd,"compile"),toexe=eq(cmd,"build");
  if(!test&&!check&&!compile&&!toexe&&!eq(cmd,"run")){
-  puts("Klyx " VERSION "\n  klyx self file.kx -o file.kxb | native math.kx -o math.o | wasm file.kx -o math.wasm | new NAME [--native/--game] | run/check/build --native | aot file.kx [--app] -o OUTPUT | run [main.kx] [--headless --frames N --screenshot frame.bmp] | check [--strict] | fetch name@1.0.0 | vendor | restore --offline | test | build [--self] [-o FILE] | compile [file.kx] [-o app.kxb] | doctor | fmt lint doc watch debug profile coverage clean repl eval pack upgrade add remove publish update");
+  puts("Klyx " VERSION "\n  klyx build --native --target linux-arm64 file.kx -o app | klyx self file.kx -o file.kxb | native math.kx -o math.o | wasm file.kx -o math.wasm | new NAME [--native/--game] | run/check/build --native | aot file.kx [--app] -o OUTPUT | run [main.kx] [--headless --frames N --screenshot frame.bmp] | check [--strict] | fetch name@1.0.0 | vendor | restore --offline | test | build [--self] [-o FILE] | compile [file.kx] [-o app.kxb] | doctor | fmt lint doc watch debug profile coverage clean repl eval pack upgrade add remove publish update");
   return eq(cmd,"help")||eq(cmd,"--help")?0:1;
  }
- project();S output=0,source=test?"tests/main.kx":srcfile;int useSelf=0,given=0,release=eq(profile,"speed");
+ project();S output=0,source=test?"tests/main.kx":srcfile;int useSelf=1,given=0,release=eq(profile,"speed");
 #ifdef KWIN
  int hostWin=1;
 #else
  int hostWin=0;
 #endif
- int targetWin=hostWin,typedMode=0,nativeMode=projectNative&&!debug&&!report&&!compile,targetFlag=0;
+ int targetArm=ARM150,targetWin=hostWin,typedMode=0,nativeMode=projectNative&&!debug&&!report&&!compile,targetFlag=0;
  for(int i=2;i<argc;i++){
   S s=argv[i];
   if(eq(s,"--")){appargc=argc-i-1;appargv=argv+i+1;break;}
@@ -125,13 +133,14 @@ static int driver(int argc,S*argv){
   }
   else if(debug&&eq(s,"--break")&&i+1<argc)addStop(argv[++i]);
   else if(eq(s,"--self"))useSelf=1;
+  else if(eq(s,"--legacy-parser"))useSelf=0;
   else if(eq(s,"--no-jit"))nojit=1;
   else if(eq(s,"--debug")){nojit=1;release=0;prune140=0;}
   else if(eq(s,"--release")||eq(s,"--speed")||eq(s,"--fast")||eq(s,"--size")){release=1;prune140=1;if(eq(s,"--size"))nojit=1;}
   else if(toexe&&eq(s,"--target")&&i+1<argc){
-   targetFlag=1;S target=argv[++i];
+   targetArm=0;targetFlag=1;S target=argv[++i];
    if(eq(target,"windows-x64"))targetWin=1;else if(eq(target,"linux-x64"))targetWin=0;
-   else fail("Supported: windows-x64, linux-x64");
+   else if(eq(target,"linux-arm64")){targetArm=1;targetWin=0;}else fail("Supported: windows-x64, linux-x64, linux-arm64");
   }
   else if(toexe&&(eq(s,"--exe")||eq(s,"--portable"))){continue;}
   else if(check&&eq(s,"--stdin")){Buffer buf={0};int c;while((c=getchar())>=0)ch(&buf,c);stdinSource=buf.p?buf.p:"";}
@@ -142,6 +151,18 @@ static int driver(int argc,S*argv){
   else if(!given){source=s;given=1;}else if(!output)output=s;else fail("Лишний аргумент");
  }
  if(!stdinSource&&!exists(source))fail(cat("Файл не найден. Откройте папку проекта или укажите полный путь: ",source));
+ if(nativeMode&&targetArm){
+  if(!toexe||library||installer||gui||typedMode||ends(source,".kxb")||appargc)fail("Use build --native --target linux-arm64 SOURCE -o FILE (integer profile)");
+  if(!output){md("build");output=join("build",title);}
+  if(ends(output,".exe")||exists(output))fail("Use a new Linux output path");
+  compileSelf(source,"<linux-arm64>");
+  if(!make(output,captured.p,captured.n))fail("ARM64 output failed");
+#ifndef KWIN
+  if(chmod(output,0755))fail("chmod failed");
+#endif
+  puts("Linux ARM64 ELF");return 0;
+ }
+ if(nativeMode&&ARM150&&!toexe)fail("Use run --vm or build --native --target linux-arm64");
  if(nativeMode){
  if(compile||library||installer||stdinSource||ends(source,".kxb")||appargc||gm.headless||gm.capturePath||gm.frames)fail("Native mode: use a .kx file and run, test, check or build");
  debugging140=debug;profiling140=report;if(debug||report)nojit=1;typed130=typedMode;if(check)prune140=0;
@@ -152,16 +173,17 @@ static int driver(int argc,S*argv){
  application127(source,output);return 0;
  }
  if(ends(source,".kxb")){size_t n;S s=readf(source,&n);if(!s)fail("read failure");unpack(s,n);}
- else if(useSelf){if(stdinSource)fail("--self requires a file");selfOpt=release&&!typedMode;compileSelf(source,0);}
+ else if(useSelf&&!stdinSource){selfOpt=release&&!typedMode;compileSelf(source,0);}
  else root=loadfile(source);
  if(typedMode)staticPass();if(release)optimize();
  if(compile||toexe){
-  if(targetWin!=hostWin){
+  if(targetWin!=hostWin||targetArm!=ARM150){
    if(library||installer||(appicon&&*appicon))fail("Foreign target supports portable builds without custom icons");
-   S runtime=join(base,targetWin?"klyx.exe":"klyx-linux");
-   if(!targetWin&&!exists(runtime))runtime=join(base,"klyx");
+   S runtime=join(base,targetArm?"klyx-linux-arm64":targetWin?"klyx.exe":"klyx-linux");
+   if(!targetWin&&!targetArm&&!exists(runtime))runtime=join(base,"klyx");
    image=readf(runtime,&imageLen);
    if(!image||imageLen<256||memcmp(image,targetWin?"MZ":"\177ELF",targetWin?2:4))fail("Target runtime missing");
+   if(!targetWin&&((unsigned char)image[4]!=2||image[5]!=1||(unsigned char)image[18]!=(targetArm?183:62)||image[19]))fail("Target runtime CPU mismatch");
    if(!output){md("build");output=join("build",targetWin?cat(title,".exe"):title);}
   }
   if(library&&installer)fail("--dll and --installer cannot be combined");
