@@ -646,7 +646,24 @@ para('Ссылки на реализацию в std.h открываются в 
 vmNames={}
 for i,line in enumerate(P('Source/src/std.h').read_text().splitlines(),1):
  for n in re.findall(r'F\("(\w+)"',line):vmNames.setdefault(n,i)
-indexlist([(n,link+'Source/src/std.h#L'+str(line)) for n,line in sorted(vmNames.items(),key=lambda x:x[0].lower())])
+vmRows=(src/'vm.txt').read_text().splitlines()
+vmLinks={}
+for row in vmRows:
+ if row.startswith('# '):continue
+ names,sig,info=row.split('|')
+ for n in names.split():
+  assert n not in vmLinks,n
+  vmLinks[n]='#vm-'+names.split()[0]
+assert vmLinks.keys()==vmNames.keys(),vmLinks.keys()^vmNames.keys()
+indexlist(sorted(vmLinks.items(),key=lambda x:x[0].lower()))
+para('Квадратные скобки в сигнатуре обозначают необязательные аргументы. Нажмите на имя в описании, чтобы открыть реализацию на GitHub.')
+for row in vmRows:
+ if row.startswith('# '):
+  h(row[2:])
+  continue
+ names,sig,info=row.split('|')
+ entry=' / '.join(f'<a href="{link}Source/src/std.h#L{vmNames[n]}">{n}</a>' for n in names.split())
+ add(f'<div class="row" id="vm-{names.split()[0]}"><code>{entry}{esc(sig)}</code><div>{esc(info)}</div></div>',names+sig+' '+info)
 h('Модули в редакторе','modules')
 for key,values in modules:
  ref('std.'+key+'|'+', '.join(re.findall(r'\w+',values)))
