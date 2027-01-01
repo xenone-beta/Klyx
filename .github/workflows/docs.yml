@@ -1,0 +1,27 @@
+name: Documentation checks
+on:
+  push:
+    paths: ['docs/**', 'Source/manual/**', '.github/workflows/docs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C Source
+      - run: python3 Source/manual/verify.py
+      - run: npm install --ignore-scripts --no-save playwright-core@1.51.1
+      - name: Test search, examples, themes and 320–1440px layouts
+        run: |
+          python3 -m http.server 8140 --bind 127.0.0.1 --directory docs >/tmp/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node Source/manual/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Site-screenshots
+          path: /tmp/k*.png

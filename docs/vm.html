@@ -1,0 +1,101 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Язык VM · Klyx</title><link rel="icon" href="k.svg"><script>try{document.documentElement.dataset.theme=localStorage.theme||"dark"}catch{}</script><link rel="stylesheet" href="site.css"><script defer src="search.js"></script><script defer src="site.js"></script></head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header><div class="bar"><a class="brand" href="index.html"><img src="k.svg" alt="" width="34" height="34">Klyx</a><nav><a class="selected" href="start.html">Документация</a><a class="" href="examples.html">Примеры</a><a class="" href="playground.html">Playground</a><a class="" href="download.html">Скачать</a></nav><div class="actions"><button id="search" aria-label="Поиск по документации"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg><span>Поиск</span><kbd>Ctrl K</kbd></button><button id="theme" aria-label="Сменить тему"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button><a class="gh" aria-label="GitHub" href="https://github.com/xenone-beta/Klyx"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1C5.9 1 1 5.9 1 12a11 11 0 0 0 7.5 10.4c.55.1.75-.25.75-.53V20c-3 .65-3.66-1.27-3.66-1.27-.5-1.25-1.22-1.58-1.22-1.58-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.58 1.2 3.2.92.1-.7.4-1.2.71-1.47-2.44-.28-5-1.22-5-5.44 0-1.2.42-2.2 1.12-2.97-.11-.28-.49-1.4.11-2.93 0 0 .92-.3 3.02 1.13a10.5 10.5 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.53.22 2.65.11 2.93.7.78 1.12 1.76 1.12 2.97 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1 .75 2.04v2.78c0 .29.2.64.76.53A11 11 0 0 0 23 12C23 5.9 18.1 1 12 1Z"/></svg></a><button id="menu" aria-expanded="false" aria-label="Открыть меню"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div></div></header>
+<div id="mobile" hidden><a class="selected" href="start.html">Документация</a><a class="" href="examples.html">Примеры</a><a class="" href="playground.html">Playground</a><a class="" href="download.html">Скачать</a><section><b>Начало работы</b><a href="start.html">Первые шаги</a><a href="download.html">Скачать Klyx</a><a href="windows.html">Установка в Windows</a><a href="linux.html">Установка в Linux</a><a href="project.html">Структура проекта</a><a href="ide.html">Studio и VS Code</a><a href="profiles.html">Native и VM</a></section><section><b>Язык</b><a href="values.html">Переменные и типы</a><a href="flow.html">Операторы и циклы</a><a href="functions.html">Функции и лямбды</a><a href="objects.html">Классы и интерфейсы</a><a href="generics.html">Обобщённые типы</a><a href="errors.html">Ошибки и defer</a></section><section><b>Библиотека Native</b><a href="text.html">Строки и консоль</a><a href="numbers.html">Числа и математика</a><a href="lists.html">Списки и словари</a><a href="files.html">Файлы и JSON</a><a href="sql.html">SQLite</a><a href="tasks.html">Задачи и потоки</a><a href="http.html">HTTP и сокеты</a><a href="web.html">HTTP-сервер и WebSocket</a><a href="gui.html">Окна и формы</a><a href="system.html">Система и память</a></section><section><b>Виртуальная машина</b><a aria-current="page" href="vm.html">Язык VM</a><a href="vmio.html">Файлы, события и FFI</a><a href="game.html">Графика, звук и игры</a></section><section><b>Инструменты</b><a href="cli.html">Командная строка</a><a href="build.html">Сборка и оптимизация</a><a href="debug.html">Тесты и отладка</a><a href="kpm.html">Пакеты KPM</a><a href="compiler.html">Устройство компилятора</a><a href="wasm.html">WebAssembly и объекты</a><a href="playground.html">Playground</a></section><section><b>Практика</b><a href="chat.html">Чат в браузере</a><a href="bot.html">Telegram-бот</a><a href="editor.html">Текстовый редактор</a><a href="monitor.html">Монитор CPU и RAM</a><a href="notes.html">Записная книжка</a><a href="examples.html">Каталог примеров</a></section><section><b>Справка</b><a href="issues.html">Решение проблем</a><a href="limits.html">Ограничения</a><a href="changes.html">Изменения 1.4.0</a><a href="api.html">Указатель API</a></section></div>
+<div class="layout"><aside class="left"><section><b>Начало работы</b><a href="start.html">Первые шаги</a><a href="download.html">Скачать Klyx</a><a href="windows.html">Установка в Windows</a><a href="linux.html">Установка в Linux</a><a href="project.html">Структура проекта</a><a href="ide.html">Studio и VS Code</a><a href="profiles.html">Native и VM</a></section><section><b>Язык</b><a href="values.html">Переменные и типы</a><a href="flow.html">Операторы и циклы</a><a href="functions.html">Функции и лямбды</a><a href="objects.html">Классы и интерфейсы</a><a href="generics.html">Обобщённые типы</a><a href="errors.html">Ошибки и defer</a></section><section><b>Библиотека Native</b><a href="text.html">Строки и консоль</a><a href="numbers.html">Числа и математика</a><a href="lists.html">Списки и словари</a><a href="files.html">Файлы и JSON</a><a href="sql.html">SQLite</a><a href="tasks.html">Задачи и потоки</a><a href="http.html">HTTP и сокеты</a><a href="web.html">HTTP-сервер и WebSocket</a><a href="gui.html">Окна и формы</a><a href="system.html">Система и память</a></section><section><b>Виртуальная машина</b><a aria-current="page" href="vm.html">Язык VM</a><a href="vmio.html">Файлы, события и FFI</a><a href="game.html">Графика, звук и игры</a></section><section><b>Инструменты</b><a href="cli.html">Командная строка</a><a href="build.html">Сборка и оптимизация</a><a href="debug.html">Тесты и отладка</a><a href="kpm.html">Пакеты KPM</a><a href="compiler.html">Устройство компилятора</a><a href="wasm.html">WebAssembly и объекты</a><a href="playground.html">Playground</a></section><section><b>Практика</b><a href="chat.html">Чат в браузере</a><a href="bot.html">Telegram-бот</a><a href="editor.html">Текстовый редактор</a><a href="monitor.html">Монитор CPU и RAM</a><a href="notes.html">Записная книжка</a><a href="examples.html">Каталог примеров</a></section><section><b>Справка</b><a href="issues.html">Решение проблем</a><a href="limits.html">Ограничения</a><a href="changes.html">Изменения 1.4.0</a><a href="api.html">Указатель API</a></section></aside><main id="main"><div class="crumb">Виртуальная машина <span>/</span> <em>VM</em></div><h1>Язык VM</h1><p class="lead">Конструкции и функции виртуальной машины KXB3. Запускайте файлы этого раздела с флагом --vm.</p><details class="contents"><summary>На этой странице</summary><a href="#part-1">Сопоставление и интерфейсы</a><a href="#part-2">Коллекции и текст</a><a href="#part-3">Аннотации, ошибки и задачи</a></details><h2 id="part-1"><a href="#part-1">Сопоставление и интерфейсы</a></h2><div class="snippet"><div class="cap">Klyx<button class="copy" aria-label="Копировать код">Копировать</button></div><pre><code class="kx">enum Role {Admin, User}
+fn rights(role) =&gt; match role {
+    Role.Admin =&gt; &quot;all&quot;, _ =&gt; &quot;read&quot;
+}
+print(rights(Role.User))</code></pre></div><p>В конце match оставляйте ветку по умолчанию. Функция implements(value, Interface) проверяет наличие методов с нужным количеством параметров. В Native контракт можно указать в объявлении класса.</p><h2 id="part-2"><a href="#part-2">Коллекции и текст</a></h2><div class="row"><code>typeOf(x), tuple(a,b), unique(xs)</code><div>Имя типа, группировка значений, удаление повторов.</div></div><div class="row"><code>keys(obj), values(obj), has(obj,k)</code><div>Доступ к свойствам объекта.</div></div><div class="row"><code>list.remove(x), list.clear()</code><div>Удаление первого совпадения или всех элементов.</div></div><div class="row"><code>list.reduce(initial, fn), list.find(fn)</code><div>Свёртка и поиск по условию. Смотрите пример ниже для точного порядка параметров.</div></div><div class="row"><code>codepoints(s), lines(s), repeat(s,n)</code><div>Кодовые точки, строки текста и повторение.</div></div><div class="row"><code>starts_with(s,p), ends_with(s,p), html_escape(s)</code><div>Проверка префикса, суффикса и экранирование для HTML.</div></div><div class="row"><code>json.stringify(value), json.parse(text)</code><div>Преобразование в JSON и обратно. Доступны также json_str и parse_json.</div></div><a class="source" href="https://github.com/xenone-beta/Klyx/blob/main/Source/tests/collections.kx">Исходник на GitHub ↗</a><div class="snippet"><div class="cap">collections.kx<button class="copy" aria-label="Копировать код">Копировать</button></div><pre><code class="kx">var hits=0
+fn nextValue(x){hits+=1 return x}
+fn label(x) =&gt; match x {
+    1, 2, -3 =&gt; &quot;number&quot;,
+    true =&gt; &quot;bool&quot;,
+    null =&gt; &quot;nil&quot;,
+    &quot;телефон&quot; =&gt; &quot;mobile&quot;,
+    _ =&gt; match x { false =&gt; &quot;no&quot;, _ =&gt; &quot;unknown&quot; },
+}
+assert(label(1)==&quot;number&quot;)
+assert(label(-3)==&quot;number&quot;)
+assert(label(2.0)==&quot;number&quot;)
+assert(label(null)==&quot;nil&quot;)
+assert(label(true)==&quot;bool&quot; &amp;&amp; label(false)==&quot;no&quot;)
+assert(label(&quot;телефон&quot;)==&quot;mobile&quot;)
+assert(label({})==&quot;unknown&quot;)
+assert(match nextValue(20) { 10 =&gt; 10/0, 20 =&gt; 12, _ =&gt; nextValue(90) }==12)
+assert(hits==1)
+let seq=[3,6,9,12]
+var accum=0
+for i,n in seq {
+    if i==1 {continue}
+    accum+=i*n
+}
+assert(accum==54)
+let dict={one:3,two:6,three:9}
+let seen=[]
+for key,value in dict {
+    seen.add(key)
+    assert(dict[key]==value)
+    dict[key]=value+1
+}
+assert(seen.join(&quot;,&quot;)==&quot;one,two,three&quot;)
+assert(dict.values().sum()==21)
+assert(dict.keys().join(&quot;/&quot;)==&quot;one/two/three&quot;)
+assert(has(dict,&quot;one&quot;) &amp;&amp; !dict.has(&quot;four&quot;))
+dict.four=null
+assert(dict.has(&quot;four&quot;))
+let listed=[]
+for key in dict {listed.add(key)}
+assert(len(listed)==4)
+assert(seq.find(x=&gt;x&gt;5)==6 &amp;&amp; seq.find(x=&gt;x&lt;0)==null)
+assert(seq.any(x=&gt;x%2==0) &amp;&amp; seq.all(x=&gt;x&gt;0))
+assert(seq.reduce(1,fn(total,n)=&gt;total*n)==1944)
+assert(([] |&gt; reduce(20,fn(a,b)=&gt;a+b))==20)
+assert([].all(x=&gt;false) &amp;&amp; ![].any(x=&gt;true))
+let data={}
+for i in 0..8100 {data[&quot;field&quot;+str(i)]=i}
+for k,v in data {assert(data[k]==v)}
+for i in 0..8100 {assert(data[&quot;field&quot;+str(i)]==i)}
+let decoded=json.parse(json.stringify(data))
+assert(decoded.field7100==7100 &amp;&amp; len(decoded)==8100)
+print(&quot;Klyx 1.2.1 OK&quot;)</code></pre></div><h2 id="part-3"><a href="#part-3">Аннотации, ошибки и задачи</a></h2><a class="source" href="https://github.com/xenone-beta/Klyx/blob/main/Source/tests/language121.kx">Исходник на GitHub ↗</a><div class="snippet"><div class="cap">language121.kx<button class="copy" aria-label="Копировать код">Копировать</button></div><pre><code class="kx">enum Role { Admin, Moderator, User }
+fn permissions(role) =&gt; match role {
+ Role.Admin =&gt; &quot;all&quot;, Role.Moderator =&gt; &quot;mod&quot;, _ =&gt; &quot;read&quot;
+}
+assert(permissions(Role.Admin)==&quot;all&quot;)
+assert(permissions(Role.User)==&quot;read&quot;)
+interface Named { fn name() -&gt; str }
+struct Team {
+ title: str
+ fn name() =&gt; self.title
+}
+let team=Team(&quot;Klyx&quot;)
+assert(implements(team,Named))
+let events=[]
+fn order(){
+ defer {events.add(1)}
+ defer {events.add(2)}
+ return 42
+}
+assert(order()==42)
+assert(events.join(&quot;,&quot;)==&quot;2,1&quot;)
+fn boom(){defer { events.add(3) } return 1/0}
+assert((boom() or 4)==4)
+assert(events.join(&quot;,&quot;)==&quot;2,1,3&quot;)
+async fn multiply(n){return n*2}
+let job=multiply(21)
+assert(await job==42)
+assert(await job==42)
+print(&quot;1.2.1 syntax OK&quot;)
+strict fn times(a:int,b:int)-&gt;int =&gt; a*b
+fn first&lt;T&gt;(left:T,right:T)-&gt;T =&gt; left
+assert(times(6,7)==42)
+assert((times(&quot;7&quot;,3) or -1)==-1)
+assert(first(&quot;A&quot;,&quot;B&quot;)==&quot;A&quot;)
+assert((first(4,true) or 9)==9)
+assert(typeOf(team)==&quot;Team&quot;)
+assert(upper(&quot;Привет, ёж&quot;)==&quot;ПРИВЕТ, ЁЖ&quot;)
+assert(lower(&quot;ЁЖ&quot;)==&quot;ёж&quot;)
+assert(&quot;Код&quot;.codepoints()[1]==&quot;о&quot;)</code></pre></div><div class="turn"><a href="system.html"><small>← Назад</small>Система и память</a><a href="vmio.html"><small>Далее →</small>Файлы, события и FFI</a></div></main><aside class="right"><b>На этой странице</b><a href="#part-1">Сопоставление и интерфейсы</a><a href="#part-2">Коллекции и текст</a><a href="#part-3">Аннотации, ошибки и задачи</a><a class="issue" href="https://github.com/xenone-beta/Klyx/issues">Нашли ошибку? ↗</a></aside></div>
+<dialog id="finder" aria-label="Поиск по документации"><div class="query"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="Поисковый запрос" placeholder="Например, SQLite или awaitAny" autocomplete="off"><button id="close">Закрыть</button></div><div id="results"></div></dialog>
+<footer><span>Klyx 1.4.0 · Foundation</span><a href="https://github.com/xenone-beta/Klyx/issues">Сообщить об ошибке ↗</a><a href="https://github.com/xenone-beta/Klyx/blob/main/LICENSE">MIT</a></footer></body></html>

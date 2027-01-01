@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Klyx">
+<defs><linearGradient id="p" x2=".6" y2="1"><stop stop-color="#9881e7"/><stop offset="1" stop-color="#4c1bdc"/></linearGradient></defs>
+<path fill="url(#p)" d="M112 11Q128 2 144 11L221 55Q237 64 237 82V174Q237 192 221 201L144 245Q128 254 112 245L35 201Q19 192 19 174V82Q19 64 35 55Z"/>
+<path fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" d="M107 97V159M149 97L119 128 149 159"/>
+</svg>
