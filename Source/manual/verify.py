@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as d:
   for i,snippet in enumerate(re.findall('<code class="kx">(.*?)</code>',f.read_text(),re.S)):
    source=html.unescape(snippet)
    (d/'snippet.kx').write_text(source)
-   vm=f.stem in ('vm','vmio','game') or 'or 42' in source
+   vm=f.stem in ('vm','vmio','game','events','buffers','parallel','desktop','vmweb') or 'or 42' in source
    if f.stem=='wasm':continue
    r=subprocess.run([kx,'check','--vm' if vm else '--native','snippet.kx'],cwd=d,capture_output=True,timeout=12)
    if r.returncode:raise ValueError((f,i,r.stdout.decode(),r.stderr.decode()))

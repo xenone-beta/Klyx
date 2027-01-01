@@ -394,6 +394,68 @@ for mod,keys in modules[:8]:
 para('Перечень имён берётся из подсказок редактора. Наличие метода в подсказках не гарантирует одинаковое поведение на всех платформах.')
 h('Пример с проверками')
 sample('game.kx','Source/tests')
+page('events','События и таймеры','Следите за изменением переменных и планируйте вызовы функций в режиме VM.','VM')
+h('Реакция на изменения')
+para('В примере обработчик watch увеличивает счётчик при изменении health. Значение computed зависит от текущего здоровья. После двух изменений программа выводит 2 и 20.')
+code('var health = 100\nvar changes = 0\nwatch health { changes++ }\ncomputed doubled = health*2\nhealth -= 20\nhealth = 10\nprint(changes, doubled)')
+h('Повторные попытки')
+para('Блок retry повторяет операцию при ошибке. Здесь первые две проверки завершаются ошибкой, третья проходит. При повторной отправке данных учитывайте, что сервер мог принять предыдущий запрос.')
+code('var i = 0\nretry 3 delay 1ms {\n    i++\n    assert(i == 3)\n}\nprint(i)')
+h('Расписание')
+ref("""after 20ms { ... }|Выполняет блок один раз после задержки.
+daily("03:15", fn(){ ... })|Создаёт ежедневное задание в работающей программе. Сохраните идентификатор для отмены.
+cancelJob(id)|Отменяет задание. В примере задача снимается с расписания до первого запуска.""")
+code('after 20ms { print("Готово") }\nlet job = daily("03:15", fn(){ print("tick") })\nassert(cancelJob(job))')
+h('Кэш и ограничение вызовов')
+para('Декоратор @cache сохраняет результат для повторного вызова с тем же аргументом. В примере счётчик показывает число вычислений. @limit(2, 10s) допускает два вызова за десять секунд. Выражение or задаёт запасное значение для третьего вызова.')
+code('@cache\nfn square(x) => x*x\nprint(square(5), square(5))\n@limit(2, 10s)\nfn ping(x) => x+1\nprint(ping(1), ping(2), (ping(3) or 0))'.replace('@cache','var calls = 0\n@cache').replace('=> x*x','{ calls++ return x*x }').replace('square(5))','square(5), calls)'))
+page('buffers','Память и буферы','Работа с двоичными данными и защита коллекций от изменений в VM.','VM')
+h('Чтение и запись')
+ref("""memory.alloc(n)|Выделяет буфер на n байт. Первое смещение равно нулю.
+b.u32(offset, value)|Записывает четыре байта. В буфере из восьми байт последняя допустимая позиция для такой записи равна 4.
+b.u32(offset)|Читает значение по смещению. Выход за границу вызывает ошибку.
+b.free()|Освобождает буфер. Обращение к освобождённым данным вызывает ошибку.""")
+h('Защита от записи')
+para('freeze ограничивает изменения самого объекта. Если сохранить тот же список под другим именем, ограничение действует и через это имя. Проверяйте состояние функцией isFrozen. В этом тесте or перехватывает ожидаемые ошибки, а assert проверяет результат.')
+sample('memory15.kx','Source/tests')
+page('parallel','Фоновые задачи VM','Разделите вычисления, дождитесь результата или запланируйте следующий шаг.','VM')
+h('Цепочки задач')
+ref("""spawnMap(fn, values)|Запускает обработку элементов. В примере изменение исходного списка после запуска не меняет результат.
+then(task, fn)|Создаёт следующую задачу. Аргумент обработчика содержит результат предыдущего шага.
+onComplete(task, fn)|Передаёт обработчику саму задачу. Чтобы получить значение, примените await.""")
+sample('tasks16.kx','Source/tests')
+h('Суммирование по диапазону')
+para('Два вызова spawnSum обрабатывают диапазоны от 0 до 4999 и от 5000 до 9999 включительно. awaitAll возвращает результаты обеих задач. Последняя проверка показывает, что результат можно получить повторно.')
+sample('work.kx','Source/tests')
+h('Асинхронное чтение')
+para('Сохраните пример в main.kx и создайте рядом файл note.txt. awaitAny возвращает индекс готовой задачи. Для доступа к содержимому файла нужен отдельный await.')
+code('let task = readAsync("note.txt")\nlet index = awaitAny([task], 3000)\nif index == 0 {\n    print((await task or "Ошибка чтения"))\n} else { print("Истекло время ожидания") }')
+page('desktop','Редактор для Windows','Соберите окно с полями пути, редактором кода и сохранением копии.','VM')
+h('Запуск')
+para('Сохраните код как main.kx и запустите из папки проекта. В первом поле укажите путь к существующему файлу .kx. Нажмите «Открыть», отредактируйте текст и задайте новое имя в нижнем поле.')
+cmd('klyx run --vm main.kx')
+h('Элементы окна')
+ref("""Window(title, width, height)|Создаёт окно с указанным заголовком и размерами.
+win.input(id, initial)|Однострочное поле. Через win.value(id) можно прочитать введённый путь.
+win.editor(id, initial, height)|Многострочный редактор. Метод win.set(id, text) меняет его содержимое.
+win.button(label, fn)|Регистрирует обработчик нажатия. Для сообщения пользователю вызовите win.notify(text).
+win.show()|Показывает собранное окно.""")
+h('Код редактора')
+sample('main.kx','Source/examples/Studio/src')
+page('vmweb','API заметок','Пример сервера с маршрутами GET и POST, токеном доступа и базой SQLite.','VM')
+h('Настройка')
+para('Для локального теста сохраните код в main.kx. Установите KLYX_TOKEN в текущем сеансе PowerShell. Пример проверяет длину токена при запуске. Для работы нужна поддержка SQLite.')
+cmd('$env:KLYX_TOKEN = [guid]::NewGuid().ToString()\nklyx run --vm main.kx')
+h('Обработчики')
+para('GET /notes выбирает последние 50 записей. POST /notes принимает текст длиной от 1 до 2047 по проверке len. Значение передаётся в SQL через параметр ?. Файл notes.db появляется в рабочей папке.')
+sample('main.kx','Source/examples/Web/src')
+h('Проверка из второго окна')
+para('Во втором окне PowerShell введите тот же токен. Для запроса передавайте текст заметки прямо в теле. Сервер предназначен для локального теста.')
+cmd("""$token = Read-Host "KLYX_TOKEN"
+$headers = @{ Authorization = "Bearer $token" }
+$url = "http://127.0.0.1:8082/notes"
+Invoke-RestMethod $url -Headers $headers -Method Post -ContentType "text/plain" -Body "Test"
+Invoke-RestMethod $url -Headers $headers""")
 group='Инструменты'
 page('cli','Командная строка','Справочник команд klyx. В примерах предполагается, что папка компилятора добавлена в PATH.','CLI')
 h('Общие команды')
@@ -573,6 +635,8 @@ native+='float int assert sqrt print asset spawn onComplete serveLocal serveWeb 
 def indexlist(items):
  add('<div class="symbols">'+''.join(f'<a href="{url}">{esc(name)}</a>' for name,url in items)+'</div>',' '.join(k for k,v in items))
 def target(name):
+ if name in ('json','parseJson'):return 'files'
+ if name=='sum':return 'lists'
  for k in 'text numbers lists files sql tasks http web gui system debug functions'.split():
   if re.search(r'(?<!\w)'+name+r'\(',pages[k]['text']):return k
  return 'lists' if name=='add' else 'tasks' if name=='wait' else 'files'
