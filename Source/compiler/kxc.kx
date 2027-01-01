@@ -1340,14 +1340,64 @@ fn armString(b,text){
     patch64(b,skip,len(b),335544320)
 }
 fn armSlot(s,k,mutable){
-    assert(s.slots[k]==null && len(s.slots)<128,"duplicate local or frame too large")
-    s.slots[k]=len(s.slots)
+    assert(s.local[k]==null && s.used<128,"duplicate local or frame too large")
+    s.local[k]=1 s.slots[k]=s.used s.used+=1
     s.vars[k]=mutable
 }
 fn armEnd(b){
     ins64(b,2433745919) ins64(b,2831252477) ins64(b,3596551104)
 }
+fn armScope(s){
+    let old=[s.slots,s.vars,s.local,s.used]
+    s.slots={} s.vars={} s.local={}
+    for key in keys(old[0]) {
+        s.slots[key]=old[0][key]
+        s.vars[key]=old[1][key]
+    }
+    return old
+}
+fn armRestore(s,old){
+    s.slots=old[0] s.vars=old[1] s.local=old[2] s.used=old[3]
+}
+fn armLoop(s,t,depth){
+    let b=s.buf
+    let old=armScope(s)
+    let outer=s.loop
+    s.loop={stops:[],nexts:[]}
+    let counted=t[0]==18
+    let slot=s.used
+    if counted {
+        assert(t[3]!=0 && nodes[t[4]][3]==0,"ARM64 expects repeat or a range without step")
+        assert(slot<=126,"ARM64 loop frame too large")
+        if t[2]!=0 {armExpr(s,t[2])} else {armConst(b,0)}
+        ins64(b,4177527712+slot*1024)
+        armExpr(s,t[3])
+        ins64(b,4177527712+(slot+1)*1024)
+        if t[1]!=0 {armSlot(s,symbols[t[1]],0)} else {s.used+=1}
+        s.used+=1
+    }
+    let again=len(b)
+    if counted {
+        ins64(b,4181722017+slot*1024)
+        ins64(b,4181722016+(slot+1)*1024)
+        armMath(b,"<")
+    } else {armExpr(s,t[2])}
+    ins64(b,3036676160)
+    push(s.loop.stops,holeArm(b))
+    armBlock(s,counted?t[4]:t[3],depth+1)
+    for pos in s.loop.nexts {patch64(b,pos,len(b),335544320)}
+    if counted {
+        ins64(b,4181722016+slot*1024)
+        ins64(b,2432697344)
+        ins64(b,4177527712+slot*1024)
+    }
+    jumpArm(b,again)
+    for pos in s.loop.stops {patch64(b,pos,len(b),335544320)}
+    s.loop=outer
+    armRestore(s,old)
+}
 fn armBlock(s,index,depth){
+    let saved=armScope(s)
     let b=s.buf
     var i=index
     while i!=0 {
@@ -1355,7 +1405,7 @@ fn armBlock(s,index,depth){
         let k=symbols[t[1]]
         if t[0]==1 {armBlock(s,t[2],depth+1)}
         else if t[0]==15 {
-            assert(depth<=1 && t[3]<=1,"ARM64 local must be at function scope")
+            assert(t[3]<=1,"unsupported ARM64 binding")
             armHint(t[4])
             armExpr(s,t[2]) armSlot(s,k,t[3])
             ins64(b,4177527712+s.slots[k]*1024)
@@ -1367,13 +1417,16 @@ fn armBlock(s,index,depth){
             armExpr(s,t[3])
             if k!="=" {ins64(b,4165011425) armMath(b,k)}
             ins64(b,4177527712+s.slots[key]*1024)
-        } else if t[0]==17 || t[0]==19 {
-            let again=len(b)
+        } else if t[0]==18 || t[0]==19 {
+            armLoop(s,t,depth)
+        } else if t[0]==21 || t[0]==22 {
+            assert(s.loop!=null,"loop control outside loop")
+            push(t[0]==21?s.loop.stops:s.loop.nexts,holeArm(b))
+        } else if t[0]==17 {
             armExpr(s,t[2])
             ins64(b,3036676160)
             let skip=holeArm(b)
             armBlock(s,t[3],depth+1)
-            if t[0]==19 {jumpArm(b,again)}
             let done=holeArm(b)
             patch64(b,skip,len(b),335544320)
             if t[4]!=0 {armBlock(s,t[4],depth+1)}
@@ -1392,12 +1445,13 @@ fn armBlock(s,index,depth){
         } else if t[0]!=7 || depth!=0 {assert(false,"unsupported ARM64 statement")}
         i=t[5]
     }
+    armRestore(s,saved)
 }
 fn armHint(i){
     if i!=0 {assert(symbols[nodes[i][1]]=="int","ARM64 expects int")}
 }
 fn armFrame(s){
-    s.slots={} s.vars={}
+    s.slots={} s.vars={} s.local={} s.used=0 s.loop=null
     ins64(s.buf,2847898621) ins64(s.buf,3507487743) ins64(s.buf,2432697341)
 }
 fn armProgram(root){

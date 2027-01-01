@@ -17,7 +17,17 @@ test "$(od -An -tx1 -N2 "$d/math.arm64.obj"|tr -d ' ')" = 64aa
 echo 'print([1,2])' >"$d/bad.kx"
 if "$kx" build --native --target linux-arm64 "$d/bad.kx" -o "$d/bad"; then exit 1;fi
 test ! -e "$d/bad"
+"$kx" build --native --target linux-arm64 tests/loops150.kx -o "$d/loops"
+"$kx" run --vm tests/loops150.kx > "$d/reference"
+printf '108\n99\n' | diff - "$d/reference"
+for bad in 'for i in 0..5 {i+=1}' 'if 1 {let a=3} print(a)' 'for i in 0..3 step 2 {print(i)}';do
+ echo "$bad" > "$d/reject.kx"
+ if "$kx" build --native --target linux-arm64 "$d/reject.kx" -o "$d/reject";then exit 1;fi
+ test ! -e "$d/reject"
+done
 if [[ $(uname -m) == aarch64 ]];then
+ timeout 10 "$d/loops" > "$d/result"
+ diff -u "$d/reference" "$d/result"
  "$kx" build --vm --target linux-arm64 tests/tasks16.kx -o "$d/vm"
  "$d/vm" |grep done
  cat >"$d/want" <<'OUT'
