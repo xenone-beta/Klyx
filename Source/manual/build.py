@@ -65,6 +65,7 @@ cmd('klyx build --native hello.kx --release -o Hello.exe')
 para('Для Linux укажите `-o Hello` и запустите `./Hello`. Расширение выходного файла влияет на выбор формата. Без флага --native старые проекты обычно используют VM.')
 more(('project','Структура проекта'),('profiles','Native и VM'),('issues','Если что-то пошло не так'))
 page('download','Скачать Klyx','Версия 1.4.0 Foundation для x64. В каждом архиве есть компилятор, примеры, исходники и локальная справка.','1.4.0')
+add('<div class="more"><a href="dev.html">1.5.0-dev · Windows, Linux и ARM64 →</a></div>')
 for os in ['Windows','Linux']:
  h(os+' x64',os.lower())
  para('ZIP · Setup.exe, Studio, расширение VS Code и готовые EXE. Цифровой подписи нет.' if os=='Windows' else 'TAR.GZ · CLI, KPM и программы ELF. Графические примеры используют GTK 3.')
@@ -693,7 +694,7 @@ def shell(k,title,body):
 <div id="mobile" hidden>{top}{nav(k)}</div>
 {body}
 <dialog id="finder" aria-label="Поиск по документации"><div class="query">{ico('search')}<input type="search" aria-label="Поисковый запрос" placeholder="Например, SQLite или awaitAny" autocomplete="off"><button id="close">Закрыть</button></div><div id="results"></div></dialog>
-<footer><span>Klyx 1.4.0 · Foundation</span><a href="{repo}/issues">Сообщить об ошибке ↗</a><a href="{link}LICENSE">MIT</a></footer></body></html>'''
+<footer><span>{'Klyx 1.5.0-dev' if k=='dev' else 'Klyx 1.4.0 · Foundation'}</span><a href="{repo}/issues">Сообщить об ошибке ↗</a><a href="{link}LICENSE">MIT</a></footer></body></html>'''
  (out/(k+'.html')).write_text(htmltext)
 for i,k in enumerate(order):
  p=pages[k]
@@ -703,9 +704,49 @@ for i,k in enumerate(order):
   return f'<a href="{order[n]}.html"><small>{label}</small>{pages[order[n]]["title"]}</a>'
  body=f'''<div class="layout"><aside class="left">{nav(k)}</aside><main id="main"><div class="crumb">{p['group']} <span>/</span> <em>{p['mode']}</em></div><h1>{p['title']}</h1><p class="lead">{p['desc']}</p><details class="contents"><summary>На этой странице</summary>{toc}</details>{p['html']}<div class="turn">{turn(i-1,"← Назад")}{turn(i+1,"Далее →")}</div></main><aside class="right"><b>На этой странице</b>{toc}<a class="issue" href="{repo}/issues">Нашли ошибку? ↗</a></aside></div>'''
  shell(k,p['title'],body)
-shell('index','Язык программирования',f'''<main class="home" id="main"><section class="hero"><div><a class="release" href="changes.html"><i></i> Klyx 1.4.0 <span>/</span> Что нового ↗</a><h1>Klyx<span>.</span></h1><p>Язык программирования для утилит, приложений и локальных сервисов. Собирайте нативные программы для Windows и Linux x64.</p><div class="cta"><a class="primary" href="start.html">Начать работу {ico("arrow")}</a><a class="secondary" href="download.html">{ico("download")} Скачать</a></div></div>
+shell('index','Язык программирования',f'''<main class="home" id="main"><section class="hero"><div><a class="release" href="dev.html"><i></i> Klyx 1.5.0-dev <span>/</span> ARM64 и KXC ↗</a><h1>Klyx<span>.</span></h1><p>Язык программирования для утилит, приложений и локальных сервисов. Собирайте программы для Windows x64 и Linux x64. В 1.5.0-dev доступен Linux ARM64.</p><div class="cta"><a class="primary" href="start.html">Начать работу {ico("arrow")}</a><a class="secondary" href="download.html">{ico("download")} Скачать</a></div></div>
 <div class="console"><div class="tabs"><img src="k.svg" width="21" alt=""><button data-id="0" aria-pressed="true">main.kx</button><button data-id="1">lists.kx</button><button data-id="2">async.kx</button></div><pre><code id="demo"></code></pre><div class="terminal"><small>ТЕРМИНАЛ</small><div><span>❯</span> klyx run --native <b id="filename">main.kx</b></div><output id="result"></output></div></div></section>
 <section class="paths"><h2>С чего начать</h2><div class="grid">'''+''.join(f'<a href="{k}.html"><div>{ico(ic)}{ico("arrow")}</div><h3>{t}</h3><p>{d}</p></a>' for k,ic,t,d in [('windows','download','Установка','Настройте Windows, PowerShell и VS Code. Для Linux есть отдельная инструкция.'),('values','doc','Основы языка','Изучите типы, функции, классы и обработку ошибок на коротких примерах.'),('playground','code','Playground','Измените формулу и выполните её через WebAssembly прямо в браузере.'),('examples','box','Примеры','Откройте код чата, редактора, бота или системного монитора.')])+'''</div></section><section class="directory"><h2>Документация</h2>'''+nav('')+'''</section></main>''')
+group='Предварительные сборки'
+page('dev','Klyx 1.5.0-dev','Портативные сборки с компилятором KXC, обобщёнными асинхронными функциями и поддержкой Linux ARM64.','1.5.0-dev')
+note('Это версия для тестирования. Распакуйте её в отдельную папку. Основное руководство на сайте относится к 1.4.0.')
+h('Скачать сборку','download')
+add('<p><a class="primary" href="https://github.com/xenone-beta/Klyx/raw/refs/heads/main/dist/1.5.0-dev/Klyx-1.5.0-dev-Windows-x64.zip">Windows x64 · ZIP ↓</a></p>')
+add('<p><a class="primary" href="https://github.com/xenone-beta/Klyx/raw/refs/heads/main/dist/1.5.0-dev/Klyx-1.5.0-dev-Linux-x64.tar.gz">Linux x64 · TAR.GZ ↓</a></p>')
+add('<p><a class="primary" href="https://github.com/xenone-beta/Klyx/raw/refs/heads/main/dist/1.5.0-dev/Klyx-1.5.0-dev-Linux-arm64.tar.gz">Linux ARM64 · TAR.GZ ↓</a></p>')
+para('В каждом архиве есть klyx, отдельный kxc, исходник компилятора и тесты. В ZIP для Windows также включено расширение VS Code. Сборки не подписаны.')
+add('<p><a href="https://github.com/xenone-beta/Klyx/blob/main/dist/1.5.0-dev/SHA256SUMS">Контрольные суммы SHA-256 ↗</a></p>')
+h('Запуск в Windows','windows')
+para('Распакуйте ZIP и откройте PowerShell в папке с klyx.exe. Команды запускают локальную версию без изменения PATH.')
+cmd(r""" .\klyx.exe doctor
+.\klyx.exe run --strict strictTasks150.kx
+.\klyx.exe run --vm safety150.kx""")
+para('В конце тестов появятся строки type test OK и safety OK. Чтобы обновить расширение, выберите в VS Code команду Extensions: Install from VSIX и откройте файл из архива. Это заменит прежнее расширение Klyx.')
+h('Запуск в Linux','linux')
+para('Уточните архитектуру командой uname -m. Для aarch64 скачайте ARM64, для x86_64 выберите x64. Распакуйте архив в пустую папку. Сборки проверены на Ubuntu 24.04. Нужна libsqlite3.so.0.')
+cmd('./klyx doctor\n./klyx run --strict strictTasks150.kx\n./klyx run --vm safety150.kx')
+h('Сборка для ARM64','arm64')
+para('На Windows x64 выполните команду ниже. Готовый ELF перенесите на Linux ARM64. Там выполните chmod +x demo.arm64.elf и запустите ./demo.arm64.elf. На Linux для сборки замените .\\klyx.exe на ./klyx.')
+cmd(r'.\klyx.exe build --native --target linux-arm64 arm150.kx -o demo.arm64.elf')
+ref("""Native · Linux ARM64|Статический ELF для целых чисел, условий, while, рекурсии, функций до восьми аргументов и простого print.
+VM · Linux ARM64|Для коллекций, GUI, сети и async выберите --vm. Для кросс-сборки положите klyx из Linux ARM64 рядом с компилятором под именем klyx-linux-arm64.
+Windows ARM64|Доступны объектные файлы .arm64.obj и библиотеки .arm64.lib для простых функций. Готового компилятора для Windows ARM64 пока нет.""")
+h('Самокомпиляция KXC','kxc')
+para('В Windows соберите компилятор из его исходника и повторите сборку полученным байткодом. Контрольные суммы двух файлов должны совпасть. Выберите новые имена для выходных файлов.')
+cmd(r""".\kxc.exe kxc.kx stage.kxb
+.\klyx.exe run stage.kxb -- kxc.kx next.kxb
+Get-FileHash stage.kxb, next.kxb""")
+para('KXC написан на Klyx. Виртуальная машина, часть генератора x64, проверка типов и системные библиотеки всё ещё используют C.')
+h('Что изменилось в VM','vm150')
+ref("""async fn echo<T>(v:T)->T|Поддержка обобщённых асинхронных функций и проверка типов awaitAll и awaitAny в строгом режиме.
+deepFreeze(value)|Блокирует изменения вложенных списков, словарей и буферов, включая циклические ссылки.
+Window и App|Окна, кнопки, флажки и редактор в Linux через GTK 3. Нужен графический сеанс.
+http.getAsync|Асинхронные HTTP-запросы в Linux через libcurl.so.4. До 12 запросов одновременно, лимит ответа 16 МиБ.
+KPM|Локальный выбор совместимых версий через ^1.2.0 и ~1.2.0. В lock-файл попадает точная версия.""")
+add('<div class="more"><a href="download.html">Скачать 1.4.0</a><a href="https://github.com/xenone-beta/Klyx/tree/04641598cc52f0e633364cc4ba327836396ad91b">Исходники ↗</a><a href="https://github.com/xenone-beta/Klyx/actions/runs/53109111224">Проверки ↗</a></div>')
+p=pages['dev']
+toc=''.join(f'<a href="#{slug}">{title}</a>' for slug,title in p['sections'])
+shell('dev',p['title'],f'''<div class="layout"><aside class="left">{nav('dev')}</aside><main id="main"><div class="crumb">Предварительные сборки</div><h1>{p['title']}</h1><p class="lead">{p['desc']}</p><details class="contents"><summary>На этой странице</summary>{toc}</details>{p['html']}</main><aside class="right"><b>На этой странице</b>{toc}</aside></div>''')
 (out/'search.js').write_text('const index140='+json.dumps([[k,p['title'],p['group'],' '.join(p['text'].split())] for k,p in pages.items()],ensure_ascii=False))
 for f in ['site.js','site.css']:shutil.copyfile(src/f,out/f)
 (out/'.nojekyll').write_text('')
