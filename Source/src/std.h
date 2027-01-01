@@ -1,6 +1,6 @@
 typedef struct {S p;size_t n,c;} Buffer;
 static void bytes(Buffer*b,S s,size_t n){
- if(b->n+n>268435456)fail("Слишком большой буфер");
+ if(n>268435456-b->n)fail("Слишком большой буфер");
  if(b->n+n>=b->c){b->c=(b->n+n+16)*2;b->p=realloc(b->p,b->c);if(!b->p)exit(90);}
  memcpy(b->p+b->n,s,n);b->n+=n;b->p[b->n]=0;
 }
@@ -103,10 +103,35 @@ static V gameAPI(S,S,V*,int,V);
 static Buffer captured;static int compilingSelf;
 #include "futures.h"
 #include "plugin15.h"
+// First validate and collect the whole graph. Do not partially freeze a graph
+// containing unsupported handles. Epoch markers also handle aliasing and cycles.
+static V deepFreeze150(V value){
+ static unsigned epoch;
+ if(value.t!=LIST&&value.t!=OBJ)fail("deepFreeze: collection required");
+ if(epoch==UINT32_MAX)fail("deepFreeze epoch limit");
+ epoch++;
+ int count=1,capacity=32;
+ Object**todo=alloc(capacity*sizeof(*todo));
+ todo[0]=value.o;value.o->freezeEpoch=epoch;
+ for(int i=0;i<count;i++){
+  Object*o=todo[i];
+  if(o->cls&&o->cls!=-5){free(todo);fail("deepFreeze: unsupported runtime handle");}
+  for(int j=0;j<o->n;j++){
+   V v=o->v[j];
+   if((v.t!=LIST&&v.t!=OBJ)||v.o->freezeEpoch==epoch)continue;
+   if(count==capacity){if(capacity>=1048576){free(todo);fail("deepFreeze graph limit");}
+    capacity*=2;todo=realloc(todo,capacity*sizeof(*todo));}
+   v.o->freezeEpoch=epoch;todo[count++]=v.o;
+  }
+ }
+ for(int i=0;i<count;i++)todo[i]->frozen=1;
+ free(todo);return value;
+}
 static V builtin(S k,V*a,int n){
 #define F(x) eq(k,x)
 #define NEED(i) if(n<(i))fail(cat("Недостаточно аргументов ",k))
 #include "binary.h"
+ if(F("deepFreeze")){if(n!=1)fail("deepFreeze(value)");return deepFreeze150(a[0]);}
  if(F("getOr")){NEED(3);if(a[0].t!=LIST||a[1].t!=INT)fail("getOr(list,int,default)");I i=a[1].i;return i>=0&&i<a[0].o->n?a[0].o->v[i]:a[2];}
  if(F("foreign"))return foreign16(a,n);
  if(F("foreignInt"))return foreign15(a,n);
@@ -239,7 +264,7 @@ static V builtin(S k,V*a,int n){
  if(F("open")||F("launch"))return launch(s);
  if(F("download")){NEED(2);return download(s,str(a[1]));}
  if(F("http_get")||F("get"))return download(s,0);
- if(F("read")||F("load")){S data=readf(s,0);if(!data)fail(cat("Ошибка чтения ",s));return F("load")?parsejson(data):text(data);}
+ if(F("read")||F("load")){if(compilingSelf&&stdinSource&&F("read")&&eq(s,appargv[0]))return text(stdinSource);S data=readf(s,0);if(!data)fail(cat("Ошибка чтения ",s));return F("load")?parsejson(data):text(data);}
  if(F("write")||F("save")||F("append_file")){NEED(2);S data=F("save")?json(a[1]):str(a[1]);FILE*f=openf(s,F("append_file")?"ab":"wb");if(!f)fail(cat("Ошибка записи ",s));size_t size=fwrite(data,1,strlen(data),f);if(fclose(f)||size!=strlen(data))fail("write failed");return nil;}
  if(F("lines")){
   V r=object(LIST);while(*s){S end=strchr(s,'\n');int z=end?(int)(end-s):(int)strlen(s);

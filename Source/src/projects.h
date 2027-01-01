@@ -16,7 +16,7 @@ static void addpackage(S src){
  S filename=src;for(S p=src;*p;p++)if(*p=='/'||*p=='\\')filename=p+1;
  if(!ends(filename,".kxl"))fail("Expected .kxl");
  S k=cut(filename,strlen(filename)-4);if(!validname(k))fail("Bad module name");
- root=loadfile(src);
+ compileSelf(src,0);
  md("packages");S dest=join("packages",filename);
  if(!make(dest,data,n))exit(1);printf("import %s\n",k);
 }

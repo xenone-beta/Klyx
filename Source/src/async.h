@@ -67,6 +67,4 @@ static int pollRequests(void){
  return live;
 }
 #else
-static int pollRequests(void){return 0;}
-static V fetchAsync(V*a,int n){fail("WinHTTP requires Windows");return nil;}
 #endif

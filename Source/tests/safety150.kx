@@ -1,0 +1,22 @@
+let child=[1,2]
+let parent={value:child}
+child.add(parent)
+deepFreeze(parent)
+assert(isFrozen(parent) && isFrozen(child))
+assert((child.add(4) or false)==false)
+let order=[]
+let timer=delay(5)
+onComplete(timer,fn(t){order.add(1)})
+onComplete(timer,fn(t){order.add(2)})
+await delay(50)
+assert(order[0]==1 && order[1]==2)
+let tmp=[1]
+let job=delay(500)
+assert((deepFreeze([tmp,job]) or false)==false)
+assert(!isFrozen(tmp))
+assert(cancelTask(job))
+async fn echo(a){return a}
+let pending=echo(42)
+assert((pending.arguments.add(8) or false)==false)
+assert((await pending)==42)
+print("safety OK")

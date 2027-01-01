@@ -1,0 +1,23 @@
+import ui
+let win=Window("Klyx",640,480)
+win.background("#212329")
+win.title("Настройки","caption")
+win.grid(2)
+win.input("name","Test")
+win.checkbox("persist","Save")
+win.grid(1)
+win.editor("content","Hello",160)
+win.button("OK",fn(){win.close()},"ok")
+win.enable("ok",false)
+win.checked("persist",true)
+win.set("content","Klyx\nПривет")
+win.set("caption","Проверка")
+assert(win.value("name")=="Test")
+assert(win.value("caption")=="Проверка")
+assert(win.checked("persist"))
+after 120ms {
+    assert(win.value("content")=="Klyx\nПривет")
+    win.close()
+}
+win.show()
+print("desktop OK")

@@ -18,9 +18,11 @@ static int pump16(Object*skip){
  if(o==skip||o->size||o->n!=4||!isReady14(o->v[3]))continue;
  awaitTask(t);return 1;
  }
- for(int i=watching15-1;i>=0;i--){
+ // FIFO prevents a callback which registers itself from starving older observers.
+ for(int i=0;i<watching15;i++){
  V t=watch15[i],cb=callbacks15[i];if(t.o==skip||!isReady14(t))continue;
- watching15--;watch15[i]=watch15[watching15];callbacks15[i]=callbacks15[watching15];
+ watching15--;
+ for(int j=i;j<watching15;j++){watch15[j]=watch15[j+1];callbacks15[j]=callbacks15[j+1];}
  call(cb,&t,1,0,nil);return 1;
  }
  return 0;
@@ -37,8 +39,8 @@ static V waitAny14(V tasks,I limit){
  if(!v.o->size&&v.o->v[0].t==FN&&(v.o->n!=4||isReady14(v.o->v[3]))&&!lookupFuture(v.o))deferred=i;
  if(v.o->size==1)fail("Task cycle");
  }
- if(pump16(0))continue;
  if(limit>=0&&ms()-start>=limit)return integer(-1);
+ if(pump16(0))continue;
  if(deferred>=0){
  if(limit>=0)fail("Timed wait requires timers or worker tasks");
  awaitTask(tasks.o->v[deferred]);return integer(deferred);

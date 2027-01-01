@@ -44,3 +44,15 @@ OUT
   rm "$d/div"
  done
 fi
+"$kx" run --strict tests/strictTasks150.kx
+"$kx" run tests/safety150.kx
+for bad in 'let n=1 let n=2' 'let n:int=await delay(2)' 'async fn same<T>(x:T,y:T)->T=>x let a=await same(1,"bad")' 'fn bad(x:int,x:int)->int=>x' 'let s=awaitAll([42])';do
+ echo "$bad" >"$d/types.kx"
+ if "$kx" check --strict "$d/types.kx";then exit 1;fi
+done
+if [[ $(uname -m) == aarch64 ]];then
+ "$kx" check --native tests/arm150.kx
+ "$kx" run --native tests/arm150.kx >"$d/run"
+ diff -u "$d/want" "$d/run"
+fi
+python3 tests/http150.py

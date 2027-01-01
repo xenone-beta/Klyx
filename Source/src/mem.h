@@ -2,7 +2,7 @@
 typedef struct Mem{struct Mem *next;void *p;int mark;}Mem;
 static Mem *heap[4096];static int tracking;static size_t allocated;
 static int bucket(void*p){return ((uintptr_t)p>>4)&4095;}
-static void track(void*p){if(!tracking||!p)return;int h=bucket(p);Mem*m=malloc(sizeof(Mem));*m=(Mem){heap[h],p,0};heap[h]=m;}
+static void track(void*p){if(!tracking||!p)return;int h=bucket(p);Mem*m=malloc(sizeof(Mem));if(!m)exit(90);*m=(Mem){heap[h],p,0};heap[h]=m;}
 static int untrack(void*p){
  if(!tracking||!p)return 0;
  for(Mem**m=&heap[bucket(p)];*m;m=&(*m)->next)if((*m)->p==p){Mem*e=*m;*m=e->next;free(e);return 1;}return 0;

@@ -104,7 +104,7 @@ static void publishLocal(S src,S ver){
  name=cut(name,strlen(name)-4);
  if(!validname(name)||!*ver||!digit(*ver))fail("Package name/version");
  for(S p=ver;*p;p++)if(!digit(*p)&&*p!='.')fail("Expected numeric version");
- root=loadfile(src);S data=readf(src,0),dir=join(registryRoot(),name);md(dir);
+ compileSelf(src,0);S data=readf(src,0),dir=join(registryRoot(),name);md(dir);
  if(!make(join(dir,cat(ver,".kxl")),data,strlen(data)))fail("Version already published");
  if(!writef(join(dir,"latest"),ver,strlen(ver)))fail("Cannot update registry");
  printf("%s@%s published locally\n",name,ver);

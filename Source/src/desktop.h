@@ -72,8 +72,7 @@ static V uimethod(V v,S k,V*a,int n){
 }
 #else
 static V launch(S s){fail("Windows only");return nil;}
-static V uiwindow(S k,V*a,int n){fail("Windows desktop only");return nil;}
-static V uimethod(V v,S k,V*a,int n){return nil;}
+#include "gtk150.h"
 #endif
 static V stats(){
  V o=object(OBJ);

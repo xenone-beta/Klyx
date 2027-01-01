@@ -8,6 +8,8 @@ static V callBody(V,V*,int,int*,V);
 static V watch15[512],callbacks15[512];static int watching15;
 static V pending[4096];static int pendingCount;
 static void queueTask(V t){
+ t.o->frozen=1;
+ if(t.o->v[1].t==LIST)t.o->v[1].o->frozen=1;
   if(pendingCount>=4096){
    int retained=0;
    for(int i=0;i<pendingCount;i++)if(!pending[i].o->size)pending[retained++]=pending[i];

@@ -1,7 +1,7 @@
 enum Kind{NIL,INT,REAL,BOOL,TEXT,LIST,OBJ,FN,TYPE,LIB,BUILTIN};
 typedef struct Object Object;
 typedef struct {int t;union{I i;double f;S s;Object*o;};} V;
-struct Object {int n,cap,cls,frozen;unsigned *slots;V*v;S*keys;unsigned char *data;size_t size;};
+struct Object {int n,cap,cls,frozen;unsigned freezeEpoch;unsigned *slots;V*v;S*keys;unsigned char *data;size_t size;};
 typedef struct {int k,mode,formula;V val;} Var;
 static Var vars[32768];static int nv,globals,local,flow,calls;
 static V ret;
@@ -235,7 +235,7 @@ static V callBody(V fn,V*a,int n,int*keys,V receiver){
  if(debugOn)frames130[calls]=fn.i;
  Inst f=code[fn.i];int old=nv,prev=local,prior=flow;local=nv;flow=0;V prevret=ret;ret=nil;
  if(receiver.t!=NIL)bindvar(id("self"),receiver,0,0);
- Inst spec=code[f.c];S boundType[8]={0};int strict=spec.key&&eq(sym[spec.key],"strict");
+ Inst spec=code[f.c];S boundType[8]={0};int strict=spec.key&&(eq(sym[spec.key],"strict")||(eq(sym[spec.key],"async")&&spec.a));
  int pos=0,used=0;
  for(int p=f.a;p;p=code[p].next){
   int ix=-1;

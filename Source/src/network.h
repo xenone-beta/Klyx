@@ -21,7 +21,7 @@ static V download(S url,S path){
 typedef int Sock;
 #define closesocket close
 #define bindsocket bind
-static V download(S url,S path){fail("WinHTTP нужен Windows");return nil;}
+#include "http150.h"
 #endif
 #include "async.h"
 static void sendall(Sock fd,S s,int n){while(n){int z=send(fd,s,n,0);if(z<=0)break;s+=z;n-=z;}}

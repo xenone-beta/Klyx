@@ -1,0 +1,16 @@
+async fn echo<T>(v:T)->T {
+    await delay(1)
+    return v
+}
+async fn firstItem<T>(v:[T])->T => v[0]
+let numbers:[int]=awaitAll([echo(4),echo(12)])
+let a:int=await firstItem(numbers)
+let b:str=await echo("Klyx")
+assert(a==4)
+assert(b=="Klyx")
+let pair=deepFreeze([[1],[2]])
+assert(pair[1][0]==2)
+let timer=delay(10000)
+assert(!ready(timer))
+assert(cancelTask(timer))
+print("type test OK")

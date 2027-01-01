@@ -75,6 +75,25 @@ static S inferRaw(int x,int depth){
  S known=standard130(x,sym[code[t.a].key],args130,n130);if(known)return known;}
  if(!typed&&strict16&&code[t.a].op==REF){
  S name=sym[code[t.a].key];int f1=t.b,f2=code[f1].next,f3=code[f2].next;
+ if(!checkingNative130){
+ if(eq(name,"delay")||eq(name,"readAsync")||eq(name,"ready")||eq(name,"cancelTask")||eq(name,"awaitAll")){
+  active=x;if(n130!=1)fail("expected one argument");
+  S first=args130[0];
+  if(eq(name,"delay")){compatible(x,"int",first);return "task:bool";}
+  if(eq(name,"readAsync")){compatible(x,"str",first);return "task:str";}
+  if(eq(name,"awaitAll")){
+   S task=inner14(first);if(!task||strncmp(task,"task:",5))fail("awaitAll requires list of tasks");
+   return list14(task+5);
+  }
+  if(!first||strncmp(first,"task:",5))fail("expected task");return "bool";
+ }
+ if(eq(name,"awaitAny")){
+  active=x;if(n130<1||n130>2)fail("awaitAny(tasks[, timeout])");
+  S task=inner14(args130[0]);if(!task||strncmp(task,"task:",5))fail("awaitAny requires list of tasks");
+  if(n130==2)compatible(x,"int",args130[1]);return "int";
+ }
+ if(eq(name,"deepFreeze")&&n130==1){if(!inner14(args130[0]))fail("expected typed list");return args130[0];}
+ }
  if(eq(name,"str")&&f1&&!f2)return "str";
  if(eq(name,"print"))return "null";
  if(eq(name,"assert")&&f1&&!f2){compatible(x,"bool",infer(f1,depth+1));return "null";}
@@ -87,7 +106,10 @@ static S inferRaw(int x,int depth){
  int present=0;for(int a=0;a<used;a++)if(seen[a]==j)present=1;
  if(!present&&!code[j].a){active=x;fail("Missing argument");}}
  if(f.op==CLASS)return sym[f.key];
- if(eq(sym[spec.key],"async"))return spec.b?cat("task:",sym[code[spec.b].key]):0;
+ if(eq(sym[spec.key],"async")){
+ S result=spec.b?resolve14(x,spec.b,spec,types,0,0):0;
+ return result?cat("task:",result):0;
+ }
  if(!eq(sym[spec.key],"strict")&&!eq(sym[spec.key],"typed"))return 0;
  return resolve14(x,spec.b,spec,types,0,0);}
  }return 0;
@@ -114,13 +136,14 @@ static void visitTypes(int x,S retType,int dep){
  active=x;
  if(!spec.b||(!eq(sym[spec.key],"strict")&&!eq(sym[spec.key],"typed")&&!eq(sym[spec.key],"async"))||!returns16(t.b,0))fail("strict: typed signature and return on every path required");
  for(int p=t.a;p;p=code[p].next){
+ for(int q=t.a;q!=p;q=code[q].next)if(code[q].key==code[p].key)fail("strict: duplicate parameter");
  if(!code[p].c)fail("strict: parameter type required");
  if(code[p].a)compatible(p,sym[code[code[p].c].key],infer(code[p].a,0));}
  }
  for(int p=t.a;p;p=code[p].next)hint(code[p].key,code[p].c?sym[code[code[p].c].key]:0);
  visitTypes(t.b,(spec.b&&(eq(sym[spec.key],"strict")||eq(sym[spec.key],"typed")||eq(sym[spec.key],"async")))?sym[code[spec.b].key]:0,dep+1);
  while(topHint>baseHint){--topHint;hints[changes[topHint]]=oldHint[topHint];}break;}
- case DEF:{S a=infer(t.a,0),expected=t.c?sym[code[t.c].key]:0;compatible(x,expected,a);hint(t.key,expected?expected:a);break;}
+ case DEF:{if(strict16)for(int j=saved;j<topHint;j++)if(changes[j]==t.key){active=x;fail("strict: duplicate binding");}S a=infer(t.a,0),expected=t.c?sym[code[t.c].key]:0;compatible(x,expected,a);hint(t.key,expected?expected:a);break;}
  case SET:{S lhs=infer(t.a,0),rhs=infer(t.b,0);compatible(x,lhs,rhs);
  if(strict16&&!eq(sym[t.key],"=")&&!(eq(lhs,"int")||eq(lhs,"float")||(eq(lhs,"str")&&eq(sym[t.key],"+=")))){active=x;fail("strict: bad compound assignment");}break;}
  case LOOP:{int base=topHint;S source=infer(t.a,0);S end=infer(t.b,0);if(strict16&&t.b){compatible(x,"int",source);compatible(x,"int",end);}if(t.key)hint(t.key,t.b?"int":inner14(source));visitTypes(t.c,retType,dep+1);while(topHint>base){--topHint;hints[changes[topHint]]=oldHint[topHint];}break;}

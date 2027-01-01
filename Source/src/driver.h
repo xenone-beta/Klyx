@@ -7,6 +7,7 @@
 #define HOST150 "x64"
 #define ARM150 0
 #endif
+static void compileSelf(S,S);
 #include "package.h"
 #include "seed.h"
 static void run(void){
@@ -83,17 +84,17 @@ static int driver(int argc,S*argv){
  if(eq(cmd,"update")&&argc==2){S s=readf("klyx.lock",0);if(!s)fail("Missing klyx.lock");V lock=parsejson(s);if(lock.t!=OBJ)fail("Expected lock object");for(int i=0;i<lock.o->n;i++)managePkg(cmd,lock.o->keys[i]);return 0;}
  if(eq(cmd,"clean")){project();cleanupBuild();return 0;}
  if(eq(cmd,"repl")){repl();return 0;}
- if(eq(cmd,"eval")&&argc==3){stdinSource=argv[2];root=loadfile("eval.kx");run();return 0;}
+ if(eq(cmd,"eval")&&argc==3){stdinSource=argv[2];compileSelf("eval.kx",0);run();return 0;}
  if(eq(cmd,"doctor")){
   puts("Klyx " VERSION " | " HOST150 " | KXB3 | standalone");puts(self);
   stdinSource="fn test(n)=>match n { 1=>42, _=>0 } assert(test(1)==42) let m={} for i in 0..512 {m[str(i)]=i} assert(len(m)==512) print(platform())";
-  root=loadfile("doctor.kx");run();puts("Compiler, calls, match and dictionary OK");return 0;
+  compileSelf("doctor.kx",0);run();puts("Compiler, calls, match and dictionary OK");return 0;
  }
  int report=eq(cmd,"profile")||eq(cmd,"coverage"),debug=eq(cmd,"debug");
  if(eq(cmd,"watch")||eq(cmd,"fmt")||eq(cmd,"lint")||eq(cmd,"doc")){
   project();S src=argc>2?argv[2]:srcfile;if(!exists(src))fail(cat("Missing file ",src));
   if(eq(cmd,"watch"))watchSource(src);
-  root=loadfile(src);
+  compileSelf(src,0);
   if(eq(cmd,"lint"))return lintSource();
   if(eq(cmd,"fmt"))formatSource(src);else docSource(src);return 0;
  }
@@ -102,7 +103,7 @@ static int driver(int argc,S*argv){
 #ifdef KWIN
   cmd="build";installer=1;
 #else
-  project();S src=argc>2?argv[2]:srcfile;root=loadfile(src);optimize();md("build");build(join("build",cat(title,".kxb")),1);return 0;
+  project();S src=argc>2?argv[2]:srcfile;compileSelf(src,0);optimize();md("build");build(join("build",cat(title,".kxb")),1);return 0;
 #endif
  }
  if(eq(cmd,"upgrade"))return install(0);
@@ -152,7 +153,9 @@ static int driver(int argc,S*argv){
  }
  if(!stdinSource&&!exists(source))fail(cat("Файл не найден. Откройте папку проекта или укажите полный путь: ",source));
  if(nativeMode&&targetArm){
-  if(!toexe||library||installer||gui||typedMode||ends(source,".kxb")||appargc)fail("Use build --native --target linux-arm64 SOURCE -o FILE (integer profile)");
+  if(compile||library||installer||gui||typedMode||ends(source,".kxb")||appargc||debug||report)fail("Use build --native --target linux-arm64 SOURCE -o FILE (integer profile)");
+  if(check){compileSelf(source,"<linux-arm64>");puts("OK Linux ARM64");return 0;}
+  if(!toexe){if(output)fail("Unexpected output");return run130(source);}
   if(!output){md("build");output=join("build",title);}
   if(ends(output,".exe")||exists(output))fail("Use a new Linux output path");
   compileSelf(source,"<linux-arm64>");
@@ -173,7 +176,7 @@ static int driver(int argc,S*argv){
  application127(source,output);return 0;
  }
  if(ends(source,".kxb")){size_t n;S s=readf(source,&n);if(!s)fail("read failure");unpack(s,n);}
- else if(useSelf&&!stdinSource){selfOpt=release&&!typedMode;compileSelf(source,0);}
+ else if(useSelf){selfOpt=release&&!typedMode;compileSelf(source,0);}
  else root=loadfile(source);
  if(typedMode)staticPass();if(release)optimize();
  if(compile||toexe){

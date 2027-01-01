@@ -21,6 +21,16 @@ jobs:
       - run: make bootstrap
       - run: git diff --exit-code --stat src/seed.h
       - run: bash -x tests/arm150.sh
+      - name: GTK 3 controls and window events
+        run: |
+          if ! command -v xvfb-run || ! ldconfig -p | grep 'libgtk-3.so.0'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y xvfb xauth libgtk-3-0t64
+          fi
+          timeout 20 xvfb-run -a out/klyx run --vm tests/desktop150.kx
+      - name: Native memory checks including leaks
+        if: runner.arch == 'X64'
+        run: ASAN_OPTIONS=detect_leaks=1 python3 tests/sanitize130.py
       - run: |
           mkdir -p out/release
           cp out/klyx out/release/
