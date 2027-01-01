@@ -71,14 +71,14 @@ static S inferRaw(int x,int depth){
  if((eq(a,"int")||eq(a,"float"))&&(eq(b,"float")||eq(b,"int")))return eq(a,"float")||eq(b,"float")?"float":"int";
  compatible(x,a,b);return a;}
  case GET:{
-  if(strict16&&!checkingNative130&&eq(k,"length")){
+  if(strict16&&eq(k,"length")){
    S base=infer(t.a,depth+1);
    if(inner14(base)||eq(base,"str"))return "int";
   }
   return 0;
  }
  case CALL:{
- if(strict16&&!checkingNative130&&code[t.a].op==GET){
+ if(strict16&&code[t.a].op==GET){
   Inst access=code[t.a];S method=sym[access.key];
   S base=infer(access.a,depth+1),item=inner14(base);
   if(item){
@@ -110,6 +110,7 @@ static S inferRaw(int x,int depth){
  S known=standard130(x,sym[code[t.a].key],args130,n130);if(known)return known;}
  if(!typed&&strict16&&code[t.a].op==REF){
  S name=sym[code[t.a].key];int f1=t.b,f2=code[f1].next,f3=code[f2].next;
+ if(eq(name,"deepFreeze")||eq(name,"freeze")||eq(name,"isFrozen")){active=x;if(n130!=1||!inner14(args130[0]))fail("expected one typed list");return eq(name,"isFrozen")?"bool":args130[0];}
  if(!checkingNative130){
  if(eq(name,"delay")||eq(name,"readAsync")||eq(name,"ready")||eq(name,"cancelTask")||eq(name,"awaitAll")){
   active=x;if(n130!=1)fail("expected one argument");
@@ -127,7 +128,6 @@ static S inferRaw(int x,int depth){
   S task=inner14(args130[0]);if(!task||strncmp(task,"task:",5))fail("awaitAny requires list of tasks");
   if(n130==2)compatible(x,"int",args130[1]);return "int";
  }
- if(eq(name,"deepFreeze")&&n130==1){if(!inner14(args130[0]))fail("expected typed list");return args130[0];}
  }
  if(eq(name,"str")&&f1&&!f2)return "str";
  if(eq(name,"print"))return "null";
@@ -197,7 +197,7 @@ static void visitTypes(int x,S retType,int dep){
   active=x;fail(cat("strict: cannot reassign immutable binding ",cat(sym[target.key],". Use var for a mutable binding")));
  }
  if(strict16&&target.op!=REF&&target.op!=INDEX&&target.op!=GET){active=x;fail("strict: invalid assignment target");}
- if(strict16&&!checkingNative130&&target.op==GET&&eq(sym[target.key],"length")){active=x;fail("strict: length is read-only");}
+ if(strict16&&target.op==GET&&eq(sym[target.key],"length")){active=x;fail("strict: length is read-only");}
  S lhs=infer(t.a,0),rhs=contextual150(t.b,lhs,0);compatible(x,lhs,rhs);
  if(strict16&&!eq(sym[t.key],"=")&&!(eq(lhs,"int")||eq(lhs,"float")||(eq(lhs,"str")&&eq(sym[t.key],"+=")))){active=x;fail("strict: bad compound assignment");}break;}
  case LOOP:{int base=topHint;S source=infer(t.a,0);S end=infer(t.b,0);if(strict16&&t.b){compatible(x,"int",source);compatible(x,"int",end);}if(t.key)hint(t.key,t.b?"int":inner14(source),0);visitTypes(t.c,retType,dep+1);restore150(base);break;}

@@ -18,4 +18,8 @@ assert(len(empty())==0)
 let value=1
 if true {var value=2 value+=1 assert(value==3)}
 assert(value==1)
+assert(!numbers.remove(999))
+let alias=rows[0]
+deepFreeze(rows)
+assert(isFrozen(alias) && isFrozen(rows))
 print("Strict collections OK")

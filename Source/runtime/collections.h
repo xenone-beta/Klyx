@@ -43,3 +43,47 @@ FN(checkValue){if(!a->n)die("Klyx: assertion failed");return a;}
 FN(asInt){if(a->kind==7){if(a->real< -0x1p63||a->real>=0x1p63)die("Klyx: integer overflow");return num((I)a->real);}char*end=0;I v=strtoll(a->text,&end,10);if(!*a->text||*end)die("Klyx: invalid integer");return num(v);}
 FN(heapBytes){return num(ctx()->bytes);}
 FN(noValue){V v=string("null");v->kind=6;v->n=0;return v;}
+
+// Lower .length separately so an object field named length stays accessible.
+FN(memberLength){
+ if(a->kind==4||!a->kind)return f_len(a,0,0);
+ if(a->kind==5)return f_loadItem(a,string("length"),0);
+ die("length expects text, a list or an object");return 0;
+}
+FN(listClear){
+ if(a->kind!=4||a->frozen)die("clear expects a writable list");
+ while(a->n)a->items[--a->n]=0;
+ return f_noValue(0,0,0);
+}
+FN(listRemove){
+ if(a->kind!=4||a->frozen)die("remove expects a writable list");
+ for(I i=0;i<a->n;i++){
+  V v=a->items[i];
+  int same=v==b;
+  if(!same&&numeric(v)&&numeric(b)&&(v->kind==7||b->kind==7))same=decimal(v)==decimal(b);
+  else if(!same&&v->kind==b->kind&&(v->kind<3||v->kind==6))same=!strcmp(v->text,b->text);
+  if(!same)continue;
+  for(I j=i+1;j<a->n;j++)a->items[j-1]=a->items[j];
+  a->items[--a->n]=0;return flag(1);
+ }
+ return flag(0);
+}
+// The worker owns its heap exclusively. No callbacks, allocations or sweeps
+// during the traversal. Use the intrusive GC links to avoid recursive DFS.
+FN(deepFreeze){
+ if(a->kind!=4&&a->kind!=5)die("deepFreeze expects a list or map");
+ V pending=a,seen=0;
+ a->gray=0;a->mark=2;
+ while(pending){
+  V v=pending;pending=v->gray;v->gray=seen;seen=v;
+  for(I i=0;i<v->n;i++){
+   V item=v->items[i];
+   if(item->kind==4||item->kind==5){
+    if(item->mark==2)continue;
+    item->mark=2;item->gray=pending;pending=item;
+   }else if(item->kind==3)die("deepFreeze cannot freeze runtime handles");
+  }
+ }
+ while(seen){V v=seen;seen=v->gray;v->gray=0;v->mark=0;v->frozen=1;}
+ return a;
+}

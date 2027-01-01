@@ -104,6 +104,9 @@ static void callExpr130(Machine*m,Inst t){
  if(eq(name,"sqrt"))name="squareRoot";if(eq(name,"float"))name="asFloat";
  if(eq(name,"int"))name="asInt";
  int i=api_str;while(i<api_listNew&&(!eq(name,apiNames[i])||i==api_sweep||i==api_write))i++;
+ if(recv&&eq(name,"remove"))i=api_listRemove;
+ if(recv&&eq(name,"clear"))i=api_listClear;
+ if(eq(name,"deepFreeze"))i=api_deepFreeze;
  if(i==api_listNew)fail(cat("native app: unknown function ",name));
  if(count130(t.b)+(recv!=0)!=arity127[i])fail(cat("native app: wrong argument count for ",name));
  if(recv){expr127(m,recv);push127(m);}

@@ -1,0 +1,6 @@
+let child=[1,2]
+let parent={value:child}
+child.add(parent)
+deepFreeze(parent)
+assert(isFrozen(parent) && isFrozen(child))
+print("OK")

@@ -55,6 +55,8 @@ static void expr127(Machine*m,int x){
  for(int p=t.a;p;p=code[p].next){
  push127(m);if(t.op==MAP){literal127(m,sym[code[p].key]);push127(m);}
  expr127(m,t.op==MAP?code[p].a:p);push127(m);call127(m,t.op==MAP?api_storeItem:api_push);}
+ }else if(t.op==GET&&!t.b&&eq(k,"length")){
+ expr127(m,t.a);push127(m);call127(m,api_memberLength);
  }else if(t.op==GET||t.op==INDEX){
  expr127(m,t.a);push127(m);key130(m,t);push127(m);call127(m,t.op==GET&&t.b?api_optional:api_loadItem);
  }else if(t.op==CALL&&(code[t.a].op==REF||code[t.a].op==GET)){

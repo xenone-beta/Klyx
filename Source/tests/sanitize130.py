@@ -7,7 +7,7 @@ with tempfile.TemporaryDirectory() as d:
  data=(p/'template').read_bytes()
  offset=data.index(b'KLYX127NATIVE')-3
  start=int(P('src/templates127.h').read_text().split('#define start_linux ')[1].split()[0])
- for name in ['release130','workers130','strict130','heap130','text127','load130','lists130','report126','types14','money130','contracts140','features140','syntax140','monitor140']:
+ for name in ['release130','workers130','strict130','heap130','text127','load130','lists130','report126','types14','money130','contracts140','features140','collections150','freezeGraph150','syntax140','monitor140']:
   obj=p/name
   sp.run(['out/klyx','build','--native','tests/'+name+'.kx','-o',obj],check=True)
   orig=obj.read_bytes()

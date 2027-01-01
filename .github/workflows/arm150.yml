@@ -76,6 +76,7 @@ jobs:
           .\klyx.exe doctor
           .\klyx.exe run --strict strictTasks150.kx
           .\klyx.exe run --strict collections150.kx
+          .\klyx.exe run --native --strict collections150.kx
           .\klyx.exe run --vm safety150.kx
           .\kxc.exe kxc.kx stage.kxb
           .\klyx.exe run stage.kxb -- kxc.kx next.kxb
