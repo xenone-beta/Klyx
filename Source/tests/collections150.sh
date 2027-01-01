@@ -26,5 +26,11 @@ bad 'fn f()->int=>1 fn f()->int=>2' 'duplicate binding'
 bad 'fn empty()->[int] {return ["x"]}' 'expected int, got str'
 bad 'var xs:[int]=[] xs=["x"]' 'expected int, got str'
 printf 'let score=1\nscore=2\n' >"$d/immutable.kx"
-if "$kx" check --native --strict "$d/immutable.kx" >"$d/log" 2>&1;then exit 1;fi
-grep -F 'immutable binding score' "$d/log"
+if [[ $(uname -m) == x86_64 ]];then
+ if "$kx" check --native --strict "$d/immutable.kx" >"$d/log" 2>&1;then exit 1;fi
+ grep -F 'immutable binding score' "$d/log"
+fi
+# The ARM64 integer backend validates bindings independently on either host.
+if "$kx" build --native --target linux-arm64 "$d/immutable.kx" -o "$d/bad.elf" >"$d/log" 2>&1;then exit 1;fi
+grep -F 'expected mutable variable' "$d/log"
+test ! -e "$d/bad.elf"
