@@ -15,7 +15,7 @@ types=dict(json='application/json',exe='application/octet-stream',js='applicatio
 (Path(sys.argv[1])/'[Content_Types].xml').write_text('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+''.join(f'<Default Extension="{k}" ContentType="{v}"/>' for k,v in types.items())+'</Types>')
 PY
 (cd "$d/vsix"; zip -qr "$d/sdk/Klyx-1.5.0-dev.vsix" .)
-cp out/klyx.exe ../LICENSE compiler/kxc.kx DEVELOPMENT-150.md tests/{strictTasks150,safety150,arm150}.kx "$d/sdk/"
+cp out/klyx.exe ../LICENSE compiler/kxc.kx DEVELOPMENT-150.md tests/{collections150,strictTasks150,safety150,arm150}.kx "$d/sdk/"
 out/klyx build --vm --target windows-x64 compiler/kxc.kx -o "$d/sdk/kxc.exe"
 (cd "$d/sdk"; sha256sum *.exe *.vsix >SHA256SUMS)
 mkdir -p out/windows150

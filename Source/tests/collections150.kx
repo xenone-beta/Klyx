@@ -1,0 +1,21 @@
+fn empty()->[int] {return []}
+let rows:[[int]]=[[],[4,7]]
+let numbers:[int]=[]
+numbers.add(4)
+numbers.push(7)
+assert(numbers.length==2)
+assert(numbers.pop()==7)
+assert(numbers.remove(4))
+rows.add([])
+rows[0].add(42)
+assert(rows[0][0]==42)
+var scores:[int]=[1]
+scores=[]
+scores.add(9)
+scores.clear()
+assert(scores.length==0)
+assert(len(empty())==0)
+let value=1
+if true {var value=2 value+=1 assert(value==3)}
+assert(value==1)
+print("Strict collections OK")

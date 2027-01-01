@@ -24,6 +24,7 @@ jobs:
       - run: make bootstrap
       - run: git diff --exit-code --stat src/seed.h
       - run: bash -x tests/arm150.sh
+      - run: bash tests/collections150.sh
       - run: bash tests/kxc150.sh && bash tests/kpm150.sh
       - run: KLYX_CLI=$PWD/out/klyx python3 tests/lsp121.py
       - name: GTK 3 controls and window events
@@ -38,7 +39,7 @@ jobs:
         run: ASAN_OPTIONS=detect_leaks=1 python3 tests/sanitize130.py
       - run: |
           mkdir -p out/release
-          cp out/klyx out/kxc DEVELOPMENT-150.md tests/strictTasks150.kx tests/safety150.kx out/release/
+          cp out/klyx out/kxc DEVELOPMENT-150.md tests/collections150.kx tests/strictTasks150.kx tests/safety150.kx out/release/
           cp ../LICENSE out/release/
           cp compiler/kxc.kx tests/arm150.kx out/release/
           cd out/release
@@ -74,6 +75,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           .\klyx.exe doctor
           .\klyx.exe run --strict strictTasks150.kx
+          .\klyx.exe run --strict collections150.kx
           .\klyx.exe run --vm safety150.kx
           .\kxc.exe kxc.kx stage.kxb
           .\klyx.exe run stage.kxb -- kxc.kx next.kxb
