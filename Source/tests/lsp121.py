@@ -10,6 +10,12 @@ assert not ask('textDocument/didOpen',dict(textDocument=doc),None)['params']['di
 args=dict(textDocument=doc,position=dict(line=1,character=8))
 assert ask('textDocument/definition',args)['result']['range']['start']==dict(line=0,character=4)
 assert ask('textDocument/documentSymbol',args)['result'][0]['name']=='баллы'
+doc['text']='let a=[1]\ndeepFreeze(a)'
+assert not ask('textDocument/didOpen',dict(textDocument=doc),None)['params']['diagnostics']
+args['position']['character']=2
+assert 'deepFreeze(value)' in ask('textDocument/hover',args)['result']['contents']['value']
+doc['text']='let valid=1\nlet = bad'
+assert ask('textDocument/didOpen',dict(textDocument=doc),None)['params']['diagnostics'][0]['range']['start']['line']==1
 doc['text']='let broken='
 assert ask('textDocument/didOpen',dict(textDocument=doc),None)['params']['diagnostics']
 p.terminate()

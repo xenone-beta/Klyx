@@ -2,8 +2,8 @@
   "name": "klyx-language",
   "publisher": "klyx-local",
   "displayName": "Klyx Native",
-  "version": "1.4.0",
-  "description": "Klyx 1.4.0 · Windows x64 · Native and VM tooling",
+  "version": "1.5.0",
+  "description": "Klyx 1.5.0 · Windows x64 · Native and VM tooling",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -112,6 +112,10 @@
       {
         "command": "klyx.profileNative",
         "title": "Klyx: Счётчики выполнения нативной программы"
+      },
+      {
+        "command": "klyx.buildArm64",
+        "title": "Klyx: Build Linux ARM64 ELF (integer profile)"
       }
     ],
     "menus": {

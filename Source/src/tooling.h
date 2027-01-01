@@ -98,6 +98,7 @@ static S registryRoot(void){
 #endif
  md(root);return root;
 }
+#include "versions150.h"
 static void publishLocal(S src,S ver){
  S name=src;for(S p=src;*p;p++)if(*p=='/'||*p=='\\')name=p+1;
  if(!ends(name,".kxl"))fail("publish file.kxl version");
@@ -106,7 +107,7 @@ static void publishLocal(S src,S ver){
  for(S p=ver;*p;p++)if(!digit(*p)&&*p!='.')fail("Expected numeric version");
  compileSelf(src,0);S data=readf(src,0),dir=join(registryRoot(),name);md(dir);
  if(!make(join(dir,cat(ver,".kxl")),data,strlen(data)))fail("Version already published");
- if(!writef(join(dir,"latest"),ver,strlen(ver)))fail("Cannot update registry");
+ index150(dir,ver);
  printf("%s@%s published locally\n",name,ver);
 }
 static void managePkg(S op,S req){
@@ -131,6 +132,7 @@ static void managePkg(S op,S req){
  }else{
   if(!ver)ver=eq(op,"add")&&old.t==TEXT?old.s:readf(join(dir,"latest"),0);
   if(!ver||!*ver)fail("Package missing in local registry");
+  if(*ver==94||*ver==126)ver=range150(dir,ver);
   for(S p=ver;*p;p++)if(!digit(*p)&&*p!='.')fail("Invalid version");
   S data=readf(join(dir,cat(ver,".kxl")),0);if(!data)fail("Version missing");
   md("packages");if(!writef(path,data,strlen(data)))fail("Package install failed");put(lock,name,text(ver));

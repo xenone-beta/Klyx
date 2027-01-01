@@ -2,6 +2,7 @@
 const v=require('vscode'), path=require('path'),fs=require('fs'),cp=require('child_process');
 const modules={game:["create", "onUpdate", "onDraw", "run", "fps", "time", "frame", "delta", "quit", "limit", "backend", "nativeCalls"],graphics:["png","camera","tri3","quad3","clear", "width", "height", "pixel", "rect", "line", "triangle", "circle", "rgb", "sample", "text", "sprite", "texture", "rgba", "bmp", "target", "sky", "wall", "ceiling", "floor", "renderWorld", "billboard", "fov", "capture"],input:["capture", "down", "pressed", "released", "mouseX", "mouseY", "cursorX", "cursorY"],audio:["play", "wav", "pcm", "emit", "at", "stop", "volume"],math:["pi", "sin", "cos", "tan", "rad", "deg", "sqrt", "hypot", "abs", "floor", "ceil", "atan2", "pow", "vec2", "vec3", "dot", "cross", "normalize", "length", "rotate", "transform", "lerp", "clamp", "min", "max", "mat4", "mul4", "transform4"],physics:["map", "setTile", "tile", "raycast", "blocked", "overlap"],binary:["read", "write"],memory:["alloc", "free"],fs:['read','write','exists','mkdir','append_file'],http:['get','getAsync','download'],time:['millis','epoch'],database:['sql'],json:['parse','stringify'],system:['stats','env'],config:['load','save'],process:['launch','open'],log:['info','warn','error']};
 const methods=['filter','sorted','reversed','put','patch','delete','keys','values','has','reduce','find','any','all','codepoints','onUpdate','onDraw','run','limit','quit','forward','strafe','move','rotate','u8','u16','u32','f32','i32','fill','size','copy','free','fps','add','remove','pop','clear','map','filter','sum','join','length','text','title','grid','checkbox','checked','enable','editor','button','input','notify','value','show','set','listen','bearer','get','post'];
+const vmHelp=require('./vm.json');
 const words='extends implements serveWeb sql editText urlEncode ram cpuTime environment startsWith endsWith checkedAdd checkedSub checkedMul clockMs unixTime sorted reversed form alert prompt confirm chars substr httpGetAsync httpPostAsync httpGet httpPost status poll onComplete awaitAny awaitAll delay spawn spawnMap contains split join freeze getOr parseJson writeText appendText read serveLocal tcpLocal udpLocal heapBytes telegramSend discordSend csvRead csvWrite zipStore strict interface implements enum async await defer match typeOf programDir codepoints keys values has find reduce all any Game Player native daily watchFile cancelJob epoch modified asset assetBytes uuid or step slice byte_at write_bytes import let var const persistent computed fn return for in repeat if else while break continue watch retry delay after every measure try catch class struct init self assert print input int str float bool exists read write millis sleep len chars Web Window trim split sql system_stats'.split(' ');
 const decl=/\b(?:fn|class|struct|let|var|const|computed)\s+([a-zA-Z_]\w*)/g;
 function root(file){
@@ -19,7 +20,7 @@ function activate(c){
   pending.set(key,setTimeout(()=>{
     const child=cp.execFile(exe,['check',doc.fileName,'--vm','--stdin'],{cwd:root(doc.fileName),windowsHide:true,timeout:6000},(err,out)=>{
       if(doc.isClosed||doc.version!==version)return;
-      const m=out.match(/Klyx: (.*?):(\d+):(\d+): (.*)/);
+      const m=out.match(/Klyx: compiler[\\/]kxc[.]kx:\d+:\d+: (.*?):(\d+):() (.*)/)||out.match(/Klyx: (.*?):(\d+):(\d+): (.*)/);
       if(!m){diag.delete(doc.uri);return}
       const i=Math.min(doc.lineCount-1,Math.max(0,+m[2]-1));
       diag.set(doc.uri,[new v.Diagnostic(doc.lineAt(i).range,m[1]===doc.fileName?m[4]:m[0],v.DiagnosticSeverity.Error)]);
@@ -32,7 +33,7 @@ function activate(c){
  v.workspace.textDocuments.forEach(check);
  add(v.languages.registerCompletionItemProvider(lang,{provideCompletionItems(doc,pos){
   const prefix=doc.lineAt(pos).text.slice(0,pos.character),m=prefix.match(/(\w+)\.\w*$/);
-  let candidates=m?(Object.hasOwn(modules,m[1])?modules[m[1]]:methods):[...words,...Object.keys(modules),...Array.from(doc.getText().matchAll(decl),x=>x[1])];
+  let candidates=m?(Object.hasOwn(modules,m[1])?modules[m[1]]:methods):[...words,...Object.keys(vmHelp),...Object.keys(modules),...Array.from(doc.getText().matchAll(decl),x=>x[1])];
   return [...new Set(candidates)].map(w=>new v.CompletionItem(w,m?v.CompletionItemKind.Method:v.CompletionItemKind.Text));
  }},'.'));
  add(v.languages.registerDefinitionProvider(lang,{provideDefinition(doc,pos){
@@ -55,7 +56,7 @@ function activate(c){
  add(v.languages.registerHoverProvider(lang,{provideHover(doc,pos){
   let r=doc.getWordRangeAtPosition(pos);if(!r)return;
   const help={match:'match value { 1, 2 => "yes", _ => "no" }',strict:'strict fn f(x:int)->int => x проверяет тип входа и результата при вызове.',defer:'Блок выполняется при выходе из текущего блока, в обратном порядке.',await:'Выполняет отложенную задачу и возвращает её результат.',reduce:'list.reduce(initial, fn(total, item) => total + item)',camera:'graphics.camera(x, y, z, yaw, focal, horizon)',Game:'Game(title, width, height, scale) создаёт игровой экран.',native:'@native включает компиляцию поддерживаемых числовых выражений x64.',renderWorld:'graphics.renderWorld(player) рисует карту из physics.map.',onUpdate:'onUpdate(fn(dt) { ... }) получает время кадра в секундах.',step:'Шаг диапазона. for i in 10..0 step -2 { print(i) }',asset:'asset("file.txt") встраивает текст в байткод при сборке.',or:'read("config.json") or "{}" возвращает запасное значение при ошибке.',cache:'@cache сохраняет результат целочисленных вызовов чистой функции.',limit:'@limit(5, 1s) ограничивает число вызовов за интервал.',watchFile:'watchFile(path, callback) возвращает номер задачи.',daily:'daily("09:30", callback) использует локальное время.'};
-  const name=doc.getText(r);if(Object.hasOwn(help,name))return new v.Hover(help[name],r);
+  const name=doc.getText(r);if(Object.hasOwn(vmHelp,name))return new v.Hover(vmHelp[name],r);if(Object.hasOwn(help,name))return new v.Hover(help[name],r);
  }}));
  add(v.languages.registerDocumentFormattingEditProvider(lang,{
   provideDocumentFormattingEdits(doc){
@@ -78,8 +79,8 @@ function activate(c){
  });
  register('stop',()=>jobs.forEach(j=>j.terminate()));
  add(v.tasks.onDidEndTask(e=>jobs.delete(e.execution)));
- for(const cmd of ['run','test','build','profile','debug','lint','coverage','runNative','buildNative','checkStrict','debugNative','profileNative'])register(cmd,async()=>{
-  const op=({debugNative:'debug',profileNative:'profile',runNative:'run',buildNative:'build',checkStrict:'check'})[cmd]||cmd;
+ for(const cmd of ['run','test','build','profile','debug','lint','coverage','runNative','buildNative','buildArm64','checkStrict','debugNative','profileNative'])register(cmd,async()=>{
+  const op=({debugNative:'debug',profileNative:'profile',runNative:'run',buildNative:'build',buildArm64:'build',checkStrict:'check'})[cmd]||cmd;
   const doc=v.window.activeTextEditor?.document;
   if(!v.workspace.isTrusted||doc?.languageId!==lang||doc.uri.scheme!=='file')return;
   if(process.platform!=='win32')return v.window.showWarningMessage('Эта версия расширения предназначена для Windows x64.');
@@ -87,6 +88,11 @@ function activate(c){
   const cwd=root(doc.fileName),args=[op];
   if(cmd!==op)args.push('--native');
   if(cmd==='checkStrict')args.push('--strict');
+  if(cmd==='buildArm64'){
+   const dest=await v.window.showSaveDialog({defaultUri:v.Uri.file(path.join(cwd,path.parse(doc.fileName).name+'.arm64.elf'))});
+   if(!dest)return;
+   args.push('--target','linux-arm64','-o',dest.fsPath);
+  }
   const settings=v.workspace.getConfiguration('klyx',doc.uri);
   if(op!=='lint'&&settings.get('selfHosted'))args.push('--self');
   if(op==='build'&&settings.get('release'))args.push('--release');

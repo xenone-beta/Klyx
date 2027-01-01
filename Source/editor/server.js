@@ -4,6 +4,7 @@ const fs=require('node:fs'),cp=require('node:child_process'),path=require('node:
 const docs=new Map();
 const executable=process.platform==='win32'?'klyx.exe':'klyx';
 const compiler=process.env.KLYX_CLI||[path.join(__dirname,executable),path.join(__dirname,'..',executable),path.join(__dirname,'../out',executable)].find(f=>fs.existsSync(f))||executable;
+const vmHelp=require('./vm.json');
 const words='match enum extends implements interface async await defer struct fn strict var let class if else for in while continue break return import print codepoints keys values find reduce typeOf'.split(' ');
 let input=Buffer.alloc(0),stop=false;
 function send(msg){
@@ -15,7 +16,7 @@ function diagnostic(uri){
  const file=fileURLToPath(uri);
  const proc=cp.execFile(compiler,['check',file,'--vm','--stdin'],{cwd:path.dirname(file),timeout:6000,windowsHide:true},(error,out)=>{
   if(docs.get(uri)!==doc)return;
-  const hit=out.match(/Klyx: (.*?):(\d+):(\d+): (.*)/);
+  const hit=out.match(/Klyx: compiler[\\/]kxc[.]kx:\d+:\d+: (.*?):(\d+):() (.*)/)||out.match(/Klyx: (.*?):(\d+):(\d+): (.*)/);
   const lines=doc.text.split('\n');
   const line=hit?Math.min(lines.length-1,Math.max(0,+hit[2]-1)):0;
   const range={start:{line,character:0},end:{line,character:lines[line].length}};
@@ -40,7 +41,7 @@ function scan(uri){
 function handle({method,id,params:p={}}){
  const doc=p.textDocument,uri=doc?.uri;
  const reply=result=>send({id,result});
- if(method==='initialize')return reply({serverInfo:{name:'Klyx',version:'1.4.0'},capabilities:{textDocumentSync:1,documentSymbolProvider:true,definitionProvider:true,referencesProvider:true,completionProvider:{},hoverProvider:true}});
+ if(method==='initialize')return reply({serverInfo:{name:'Klyx',version:'1.5.0-dev'},capabilities:{textDocumentSync:1,documentSymbolProvider:true,definitionProvider:true,referencesProvider:true,completionProvider:{},hoverProvider:true}});
  if(method==='shutdown'){stop=true;return reply(null)}
  if(method==='exit')return process.exit(stop?0:1);
  if(method==='textDocument/didClose'){docs.delete(uri);return send({method:'textDocument/publishDiagnostics',params:{uri,diagnostics:[]}})}
@@ -50,11 +51,12 @@ function handle({method,id,params:p={}}){
  if(id==null)return;
  const local=scan(uri),symbols=local.filter(s=>s.kind);
  if(method==='textDocument/documentSymbol')return reply(symbols.map(({name,range,kind})=>({name,kind,range,selectionRange:range})));
- if(method==='textDocument/completion')return reply([...new Set([...words,...symbols.map(x=>x.name)])].map(label=>({label})));
+ if(method==='textDocument/completion')return reply([...new Set([...words,...Object.keys(vmHelp),...symbols.map(x=>x.name)])].map(label=>({label,documentation:Object.hasOwn(vmHelp,label)?vmHelp[label]:undefined})));
  const pos=p.position,word=local.find(s=>s.range.start.line===pos?.line&&s.range.start.character<=pos.character&&pos.character<s.range.end.character);
  const hits=word?[...local,...[...docs.keys()].filter(u=>u!==uri).flatMap(scan)].filter(s=>s.name===word.name):[];
  const def=hits.find(s=>s.kind);
  if(method==='textDocument/definition')return reply(def?{uri:def.uri,range:def.range}:null);
+ if(method==='textDocument/hover'&&!def&&word&&Object.hasOwn(vmHelp,word.name))return reply({contents:{kind:'plaintext',value:vmHelp[word.name]}});
  if(method==='textDocument/hover')return reply(def?{contents:{kind:'plaintext',value:docs.get(def.uri).text.split('\n')[def.range.start.line].trim()}}:null);
  if(method==='textDocument/references')return reply(hits.filter(s=>!s.kind||p.context?.includeDeclaration).map(({uri,range})=>({uri,range})));
  send({id,error:{code:-32601,message:'Unsupported LSP method'}});

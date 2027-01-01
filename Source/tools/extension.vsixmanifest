@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
 <Metadata>
-<Identity Language="en-US" Id="klyx-language" Version="1.4.0" Publisher="klyx-local"/>
+<Identity Language="en-US" Id="klyx-language" Version="1.5.0" Publisher="klyx-local"/>
 <DisplayName>Klyx</DisplayName><Description xml:space="preserve">Klyx language tools and compiler for .kx files</Description>
 <Categories>Programming Languages,Snippets</Categories>
 <Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.85.0"/><Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="workspace"/></Properties>
